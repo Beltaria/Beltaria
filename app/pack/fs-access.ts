@@ -1,6 +1,7 @@
 // File System Access API (Chrome, Edge): the picked folder as a PackSource, and the permission calls the
 // DOM typings do not declare yet.
 import { PackError, type DirEntry, type PackSource } from '../../src/pack/source';
+import type { WriteTarget } from '../../src/pack/write';
 
 type PermissionMode = 'read' | 'readwrite';
 
@@ -13,7 +14,10 @@ interface PickerWindow {
   showDirectoryPicker(options?: { id?: string; mode?: PermissionMode }): Promise<FileSystemDirectoryHandle>;
 }
 
-/** Read access is all this step needs. */
+/**
+ * The folder is opened for reading; write permission is asked only by `directoryTarget`, at the click
+ * that writes.
+ */
 const MODE: PermissionMode = 'read';
 
 export const canPickDirectory = (): boolean => 'showDirectoryPicker' in window;
@@ -93,6 +97,56 @@ export function directorySource(root: FileSystemDirectoryHandle): PackSource {
         const reason = e instanceof Error ? e.message : String(e);
         throw new PackError('root-unreadable', `Cannot read the opened folder: ${reason}`);
       }
+    },
+  };
+}
+
+/** One name for the whole origin: every tab of the Studio, whatever folder it opened, takes this lock. */
+const WRITE_LOCK = 'beltaria-pack-write';
+
+/**
+ * The browser's Web Locks, or undefined where they do not exist (an insecure context, an old browser).
+ * Every Chromium that has showDirectoryPicker has them in a secure context.
+ */
+export const webLocks = (): LockManager | undefined =>
+  typeof navigator === 'object' && 'locks' in navigator ? navigator.locks : undefined;
+
+/**
+ * Write adapter over a picked directory (see src/pack/write.ts for the protocol around it), or undefined
+ * when `locks` is undefined. That is where the "no unlocked fallback" decision lives: without Web Locks two
+ * tabs could overwrite each other, so the folder gets no target and its writer is read-only. Callers pass
+ * `webLocks()`; tests pass a stand-in.
+ *
+ * Each write walks from the root handle by the segments of an already checked SafePath, creating missing
+ * folders. In Chromium a writable stream writes to a temporary file that replaces the real one only on
+ * `close()`; a failure before that is cancelled with `abort()`. The writer still treats any rejection as
+ * "state unknown": a created folder or an empty new file may remain.
+ */
+export function directoryTarget(root: FileSystemDirectoryHandle, locks: LockManager | undefined): WriteTarget | undefined {
+  if (locks === undefined) return undefined;
+  return {
+    // Must run inside the click that writes: requestPermission needs a user gesture.
+    requestWrite: () => (root as unknown as PermissionCapable).requestPermission({ mode: 'readwrite' }),
+    // Web Locks release the lock when the callback's promise settles, fulfilled or rejected.
+    exclusive: async (task) => await locks.request(WRITE_LOCK, () => task()),
+    writeFile: async (path, bytes) => {
+      const parts = path.split('/');
+      const name = parts.pop() ?? '';
+      let dir = root;
+      for (const s of parts) dir = await dir.getDirectoryHandle(s, { create: true });
+      const file = await dir.getFileHandle(name, { create: true });
+      const stream = await file.createWritable();
+      try {
+        await stream.write(bytes);
+      } catch (e) {
+        try {
+          await stream.abort();
+        } catch (abortError) {
+          throw new AggregateError([e, abortError], `Writing "${path}" failed and could not be cancelled`, { cause: abortError });
+        }
+        throw e;
+      }
+      await stream.close();
     },
   };
 }
