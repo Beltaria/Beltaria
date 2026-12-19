@@ -18,7 +18,7 @@
   },
   "homepage": "https://github.com/Beltaria/Beltaria#readme",
   "devDependencies": {
-    "@playwright/test": "^1.56.1",
+    "@playwright/test": "^1.66.1",
     "http-server": "^14.1.1"
   },
   "private": true
