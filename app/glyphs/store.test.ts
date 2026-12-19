@@ -299,10 +299,31 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
     expect(store.getState().packRead).toEqual({ name: 'A', status: 'done' });
   });
 
-  it('property: over any order of pack reads, drops, font loads, clears, closes and screen remounts, held and released, no pack icon is shown under another name, a remount changes nothing, and a close leaves none', async () => {
+  it('a Grades send is a load: its pieces land together, the status names "Grades", and it cancels a running pack read', async () => {
+    const slow = deferred();
+    const store = new GlyphStore({ decode: decoder(new Map([['p', slow.promise]])), pause: () => Promise.resolve() });
+    const read = store.loadPack(pack('A', ['p']));
+    const pieces = ['niveau_left', 'niveau_0', 'niveau_right'].map((id): OfferedFile => {
+      const path = `glyphs/${id}/texture.png`;
+      return { name: 'texture.png', path, read: () => Promise.resolve(enc(id)) };
+    });
+    expect(await store.loadFiles(pieces, 'auto', 'Grades')).toBe('done');
+    expect(store.getState().packRead).toEqual({ name: 'A', status: 'cancelled' });
+    // Several loose files: the loader names their origin "dépôt", like a drop of several PNGs.
+    expect(store.getState().workspace.icons.map((e) => [e.id, e.origin])).toEqual([
+      ['niveau_left', 'dépôt'], ['niveau_0', 'dépôt'], ['niveau_right', 'dépôt'],
+    ]);
+    expect(store.getState().status).toEqual({ text: 'Grades : 3 icône(s)', tone: 'ok' });
+    slow.resolve();
+    expect(await read).toBe('superseded');
+    expect(ids(store.getState())).toEqual(['niveau_left', 'niveau_0', 'niveau_right']);
+  });
+
+  it('property: over any order of pack reads, drops, Grades sends, font loads, clears, closes and screen remounts, held and released, no pack icon is shown under another name, a send lands whole or not at all, a remount changes nothing, and a close leaves none', async () => {
     type Op =
       | { readonly kind: 'pack'; readonly name: 'A' | 'B'; readonly again: boolean }
       | { readonly kind: 'files' }
+      | { readonly kind: 'ranks' }
       | { readonly kind: 'font' }
       | { readonly kind: 'close' }
       | { readonly kind: 'clear' }
@@ -311,6 +332,7 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
     const op: fc.Arbitrary<Op> = fc.oneof(
       fc.record({ kind: fc.constant('pack' as const), name: fc.constantFrom('A' as const, 'B' as const), again: fc.boolean() }),
       fc.constant({ kind: 'files' as const }),
+      fc.constant({ kind: 'ranks' as const }),
       fc.constant({ kind: 'font' as const }),
       fc.constant({ kind: 'close' as const }),
       fc.constant({ kind: 'clear' as const }),
@@ -337,11 +359,29 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
       // unblocked load run to its next held decode (much cheaper than a timer per step).
       const flush = async (): Promise<void> => { for (let i = 0; i < 300; i++) await Promise.resolve(); };
       let drops = 0;
+      // The Grades tab's "Envoyer dans l'onglet Icônes": one loadFiles of a badge's pieces, as glyphs/<id>/texture.png.
+      const RANK_PIECES = ['left', '0', 'right'];
+      let sends = 0;
+      const checkSends = (s: GlyphState): void => {
+        const all = [...s.workspace.icons, ...s.workspace.refused];
+        for (let n = 0; n < sends; n++) {
+          const landed = all.filter((e) => e.id.startsWith(`r${String(n)}_`));
+          expect([0, RANK_PIECES.length], `send ${String(n)}`).toContain(landed.length);
+        }
+      };
+      store.subscribe(checkSends);
       // The folder the pack session holds open: what the icon screen passes to loadPack when it mounts.
       let opened: 'A' | 'B' | null = null;
       for (const o of ops) {
         if (o.kind === 'pack') { opened = o.name; track(store.loadPack(sources[o.name], o.again)); }
         else if (o.kind === 'files') track(store.loadFiles([file(`d${String(drops)}.png`, 'd' + String(drops++))]));
+        else if (o.kind === 'ranks') {
+          const n = String(sends++);
+          track(store.loadFiles(RANK_PIECES.map((p) => {
+            const path = `glyphs/r${n}_${p}/texture.png`;
+            return { name: 'texture.png', path, read: () => Promise.resolve(enc(path)) };
+          }), 'auto', 'Grades'));
+        }
         else if (o.kind === 'font') track(store.loadFiles([file('ascii.png', 'ascii')], 'font'));
         else if (o.kind === 'close') { opened = null; store.closePack(); }
         else if (o.kind === 'clear') store.clear();
@@ -360,6 +400,7 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
         else if (held.length) held.splice(o.at % held.length, 1)[0]?.();
         await flush();
         checkPackInvariants(store.getState());
+        checkSends(store.getState());
       }
       // Closed with reads possibly still held, then every held decode released until no load is pending.
       store.closePack();

@@ -1,0 +1,107 @@
+/* The Grades tab, Graphite tokens only. Every control is at least --target high. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.field input[type='text'] { font-family: var(--font-mono); }
+
+.hint {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-height: var(--target);
+  min-width: 0;
+  font-size: 14px;
+  color: var(--c-text);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--c-accent); }
+
+.colour {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  padding: 3px;
+  background: var(--c-ground);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.colour::-webkit-color-swatch-wrapper { padding: 0; }
+.colour::-webkit-color-swatch { border: 0; border-radius: 4px; }
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.range input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--target);
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.range output {
+  flex: none;
+  min-width: 3.2em;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--c-text);
+}
+
+/* Neutral checkerboard: light and dark badges stay readable; pixels kept sharp. */
+.stage {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 14px;
+  background: repeating-conic-gradient(#6b6f76 0 25%, #777b82 0 50%) 0 0 / 16px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.stage canvas { display: block; image-rendering: pixelated; }
+
+.code {
+  padding: 1px 5px;
+  background: var(--c-ground);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}

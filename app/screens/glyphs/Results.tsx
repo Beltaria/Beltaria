@@ -2,23 +2,12 @@ import { useState } from 'preact/hooks';
 import type { Assembly } from '../../../src/rules/glyphs/assemble';
 import { exportEntryNames } from '../../../src/rules/glyphs/report';
 import { buildExportZip, EXPORT_FILE_NAME } from '../../glyphs/export';
+import { download } from '../../glyphs/download';
 import { useGlyphs } from '../../glyphs/GlyphContext';
 import type { Workspace } from '../../glyphs/workspace';
 import { charsStateLine, filesLines, reportLines } from '../../glyphs/wording';
 import styles from './Glyphs.module.css';
 import { Notes } from './IconCards';
-
-/** Hands bytes to the browser as a download (a same-origin blob: URL, revoked right after). */
-function download(bytes: Uint8Array, name: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => { URL.revokeObjectURL(url); }, 0);
-}
 
 /** "Fichiers lus", "Assemblage prévu" with the chars.json the builder would write, and the export. */
 export function Results({ workspace, result }: { readonly workspace: Workspace; readonly result: Assembly }) {
@@ -29,7 +18,7 @@ export function Results({ workspace, result }: { readonly workspace: Workspace; 
 
   const onExport = (): void => {
     try {
-      download(buildExportZip(workspace, result, withChars), EXPORT_FILE_NAME);
+      download(buildExportZip(workspace, result, withChars), EXPORT_FILE_NAME, 'application/zip');
     } catch (e) {
       store.say({ text: e instanceof Error ? e.message : String(e), tone: 'error' });
     }
