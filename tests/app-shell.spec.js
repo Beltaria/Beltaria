@@ -138,7 +138,14 @@ test.describe('app shell', () => {
 
     for (const [, hash] of ENTRIES.slice(1)) {
       await open(page, hash);
-      await expect(page.locator('main')).toContainText('pas encore construit');
+      if (hash === '#/glyphs') {
+        // Both tabs are built: the screen links each old page it replaces, and shows no placeholder.
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
+        await expect(page.locator('#glyphs-panel-icons a[data-legacy]')).toHaveAttribute('href', '../glyph-checker.html');
+        await expect(page.locator('#glyphs-panel-ranks a[data-legacy]')).toHaveAttribute('href', '../rank-generator.html');
+      } else {
+        await expect(page.locator('main')).toContainText('pas encore construit');
+      }
       expect(await collect()).toEqual(LEGACY[hash] ?? []);
     }
 

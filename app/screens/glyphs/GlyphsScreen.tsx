@@ -3,6 +3,7 @@ import type { Route } from '../../routes';
 import screen from '../Screen.module.css';
 import styles from './Glyphs.module.css';
 import { IconsPanel } from './IconsPanel';
+import { RanksPanel } from './RanksPanel';
 
 type TabId = 'icons' | 'ranks';
 
@@ -62,13 +63,7 @@ export function GlyphsScreen({ route }: { readonly route: Route }) {
         <IconsPanel onShowRanks={() => { select('ranks', true); }} />
       </div>
       <div id="glyphs-panel-ranks" class={styles.tabPanel} role="tabpanel" aria-labelledby="glyphs-tab-ranks" hidden={tab !== 'ranks'}>
-        <section class={screen.panel} aria-labelledby="glyphs-ranks-title">
-          <h2 id="glyphs-ranks-title" class={screen.subtitle}>Grades</h2>
-          <p>L’onglet Grades n’est pas encore construit : en attendant, l’outil actuel dessine un grade ou les 12 pièces d’un badge de niveau, puis ses fichiers se vérifient dans l’onglet Icônes.</p>
-          <p>
-            <a class={screen.actionLink} href="../rank-generator.html" data-legacy>Dessiner un grade</a>
-          </p>
-        </section>
+        <RanksPanel onShowIcons={() => { select('icons', true); }} />
       </div>
     </div>
   );

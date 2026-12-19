@@ -3,8 +3,9 @@
 //
 // Synchronization story. Everything runs on the one UI thread; the writers of `state` are this class's
 // methods only: the loads (loadFiles, loadPack: picks, drops, the demo, the client font, the opened
-// pack), clear/closePack/followPack (followPack is called by the pack session's subscription in main.tsx,
-// from any screen), and the edits (rename, remove, replace, say). The screens call these, never write.
+// pack, and the Grades tab's "Envoyer dans l'onglet Icônes", a loadFiles of the badge's pieces with the
+// status label 'Grades'; the tab keeps no copy of them), clear/closePack/followPack (followPack is
+// called by the pack session's subscription in main.tsx, from any screen), and the edits (rename, remove, replace, say). The screens call these, never write.
 // - Newest load wins: every load and clear calls `begin()`, which aborts the running load. An aborted
 //   load writes nothing more; the check and the write are never separated by an await.
 // - A load commits on top of `state.workspace` as it is when it finishes (edits made meanwhile are kept).
@@ -13,8 +14,10 @@
 //   read commits on top of that empty base, never on top of the previous pack.
 // - `packRead` tells the truth about the folder read: 'reading' from that step on, 'done' when it
 //   committed, 'failed' when it threw, and 'cancelled' at the very `begin()` that supersedes it (a drop,
-//   a pick, a client font, the demo). clear/closePack set it to null. Pack icons are on screen only
-//   while it is 'done'; closePack removes everything added on top of a pack, whether its read landed.
+//   a pick, a client font, the demo, a Grades send). A send commits its pieces in one write or not at
+//   all (store.test.ts property: random orders with sends). clear/closePack set it to null. Pack
+//   icons are on screen only while it is 'done'; closePack removes everything added on top of a pack,
+//   whether its read landed.
 // - Who may start a pack read, and when. A read wipes what was added on top, so it only ever starts on
 //   one of two paths. The automatic read: the icon screen calls loadPack(open source) each time it mounts
 //   (and on every new pack-session state); it reads a source once, the first time this store sees it
