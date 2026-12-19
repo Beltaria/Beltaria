@@ -6,7 +6,10 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 src",
+    "test:unit": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -18,8 +21,15 @@
   },
   "homepage": "https://github.com/Beltaria/Beltaria#readme",
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "^1.66.1",
-    "http-server": "^14.1.1"
+    "eslint": "10.17.0",
+    "fast-check": "5.0.1",
+    "fflate": "0.8.4",
+    "http-server": "^14.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
   },
   "private": true
 }
