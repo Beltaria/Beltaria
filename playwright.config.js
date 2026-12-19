@@ -10,6 +10,7 @@ module.exports = defineConfig({
   webServer: {
     command: 'npm run build:site && npx http-server -p 4173 -s -c-1 site',
     url: 'http://127.0.0.1:4173/index.html',
-    reuseExistingServer: !process.env.CI,
+    // Never test a stale server left on the port: always the build just made.
+    reuseExistingServer: false,
   },
 });

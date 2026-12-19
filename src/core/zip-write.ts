@@ -1,4 +1,5 @@
 import { crc32 } from './crc32';
+import { entryNameProblem } from './entry-name';
 import { ZipError } from './zip-error';
 
 /** One file to store. `name` uses forward slashes; `data` is not modified. */
@@ -61,9 +62,8 @@ function encodeTimestamp(ts: DosTimestamp): { time: number; date: number } {
 /** Throws a contextual ZipError when `name` cannot be a safe archive path. */
 function validateName(name: string): void {
   if (name === '') throw new ZipError('Empty entry name in zip');
-  if (name.startsWith('/')) throw new ZipError('Entry name must not start with "/"', name);
-  if (name.includes('\\')) throw new ZipError('Entry name must not contain a backslash', name);
-  if (name.split('/').includes('..')) throw new ZipError('Entry name must not contain a ".." segment', name);
+  const problem = entryNameProblem(name);
+  if (problem !== null) throw new ZipError(problem, name);
 }
 
 /**
