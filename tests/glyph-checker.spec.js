@@ -517,7 +517,7 @@ test.describe('parity: GlyphPlaceholdersTest + GlyphsCommandTest', () => {
   test('eachIconComesWithItsPlaceholderAndItsYamlSequence (GlyphsCommandTest.java:255)', async ({ page }) => {
     const lines = await run(page, `return G.commandLines({ admin: G.glyph('admin', 0xF910, 2) });`);
     expect(lines).toHaveLength(2);
-    expect(lines[1]).toContain('%beltaria_glyph_admin%');
+    expect(lines[1]).toContain('%beltariacontent_glyph_admin%');
     expect(lines[1]).toContain('\\uF910\\uFAFF\\uFAFE\\uF911');
   });
 
@@ -726,12 +726,12 @@ test.describe('UI', () => {
     await expect(page.locator('#charsState')).toContainText('BeltariaContent le réécrirait');
 
     await page.selectOption('#pvSubject', 'g:admin');
-    await expect(page.locator('[data-testid="form-0"]')).toHaveText('%beltaria_glyph_admin%');
+    await expect(page.locator('[data-testid="form-0"]')).toHaveText('%beltariacontent_glyph_admin%');
     await expect(page.locator('[data-testid="cost-0"]')).toContainText('9');
-    await expect(page.locator('[data-testid="form-1"]')).toHaveText('%beltaria_glyph_raw_admin%');
+    await expect(page.locator('[data-testid="form-1"]')).toHaveText('%beltariacontent_glyph_raw_admin%');
     await expect(page.locator('[data-testid="cost-1"]')).toContainText('7');
     await expect(page.locator('[data-testid="form-2"]')).toHaveText('\\uF901\\uFAFF\\uFAFE\\uF902\\uFAFF\\uFAFE\\uF903');
-    await expect(page.locator('#useBox')).toContainText('tagprefix: "%beltaria_glyph_raw_admin% &c"');
+    await expect(page.locator('#useBox')).toContainText('tagprefix: "%beltariacontent_glyph_raw_admin% &c"');
     await expect(page.locator('#useBox')).toContainText('items.yml ne lit pas les placeholders');
     await expect(page.locator('#useBox')).toContainText('GlyphInputFilter');
     await expect(page.locator('#pvTagInfo')).toHaveAttribute('data-length', '10');
@@ -784,7 +784,7 @@ test.describe('UI', () => {
     await expect(page.locator('.icon[data-id="or_3"]')).toContainText('largeur impaire');
     await page.selectOption('#pvSubject', 'l:or');
     await page.fill('#pvLevel', '475');
-    await expect(page.locator('[data-testid="form-0"]')).toHaveText('%beltaria_level_or_475%');
+    await expect(page.locator('[data-testid="form-0"]')).toHaveText('%beltariacontent_level_or_475%');
     await expect(page.locator('[data-testid="cost-0"]')).toContainText('15');
     await expect(page.locator('#pvTagInfo')).toHaveAttribute('data-length', '15');
     const r = await page.evaluate(() => {

@@ -135,6 +135,8 @@ test('rank ids are checked like PackBuild.checkGlyphId', async ({ page }) => {
   expect(await page.locator('#facts b').filter({ hasText: /^x$/ }).count()).toBe(0);
   await page.fill('#rankId', 'vip');
   await expect(page.locator('#idError')).toHaveCount(0);
+  // The placeholder identifier is the one BeltariaContent registers: beltariacontent.
+  await expect(page.locator('#facts')).toContainText('%beltariacontent_glyph_vip%');
 });
 
 test('level mode zip holds exactly the 12 pieces, each <= 8 px and even', async ({ page }) => {
@@ -154,6 +156,8 @@ test('level mode zip holds exactly the 12 pieces, each <= 8 px and even', async 
     expect(width % 2, file).toBe(0);
   }
   await expect(page.locator('#facts')).toContainText('Coût : 15 caractères');   // 475: 3*3+6
+  await expect(page.locator('#facts')).toContainText('%beltariacontent_level_niveau_{player_level}%');
+  await expect(page.locator('#facts')).toContainText('%beltariacontent_level_niveau_475%');
   expect(errors).toEqual([]);
 });
 

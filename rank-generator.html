@@ -343,7 +343,7 @@ function glyphIdProblem(id) {
       + `Le pack refuserait cette icône.`;
   }
   if (id.startsWith("raw_")) {
-    return `Un identifiant ne commence pas par <code>raw_</code> : <code>%beltaria_glyph_raw_&lt;id&gt;%</code> `
+    return `Un identifiant ne commence pas par <code>raw_</code> : <code>%beltariacontent_glyph_raw_&lt;id&gt;%</code> `
       + `est la forme brute d'une autre icône. Le pack refuserait cette icône.`;
   }
   return null;
@@ -715,8 +715,8 @@ function facts(badge) {
       + `(<b>${adv.footprint / 2}</b> px d'interface de large dans le texte, `
       + `<b>${adv.gui}</b> avec l'espace qui suit)`,
     `À déposer dans <code>pack/glyphs/${id}/texture.png</code>, puis <code>/content pack</code> ; `
-      + `dans TAB : <code>%beltaria_glyph_${id}%</code>.`,
-    `Coût dans un préfixe : <b>${3 * cells}</b> caractères (<code>%beltaria_glyph_${id}%</code>), `
+      + `dans TAB : <code>%beltariacontent_glyph_${id}%</code>.`,
+    `Coût dans un préfixe : <b>${3 * cells}</b> caractères (<code>%beltariacontent_glyph_${id}%</code>), `
       + `<b>${3 * cells - 2}</b> en forme brute.`
   ];
   if (cells > MAX_CELLS) {
@@ -783,8 +783,8 @@ function levelFacts(level, badge, sample) {
     `Archive <code>${style}.zip</code> à décompresser dans <code>pack/glyphs/</code> : douze dossiers, `
       + `<code>${style}_left</code>, <code>${style}_0</code> à <code>${style}_9</code>, `
       + `<code>${style}_right</code>. Puis <code>/content pack</code>.`,
-    `Dans TAB : <code>%beltaria_level_${style}_{player_level}%</code> - le niveau d'un autre `
-      + `placeholder, entre accolades - ou <code>%beltaria_level_${style}_${sample}%</code>.`,
+    `Dans TAB : <code>%beltariacontent_level_${style}_{player_level}%</code> - le niveau d'un autre `
+      + `placeholder, entre accolades - ou <code>%beltariacontent_level_${style}_${sample}%</code>.`,
     `Coût : <b>${cost}</b> caractères pour ${sample.length} chiffre${sample.length > 1 ? "s" : ""} `
       + `(3 par chiffre, plus 6).`
   ];
