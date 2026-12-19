@@ -335,7 +335,7 @@
   // ---- pack/GlyphChars.java ----
   const CHARS_FILE = 'chars.json';                             // GlyphChars.java:31 (FILE)
   // ---- glyphs/GlyphPlaceholders.java ----
-  const IDENTIFIER = 'beltaria';                               // GlyphPlaceholders.java:377
+  const IDENTIFIER = 'beltariacontent';                       // GlyphPlaceholders.java:377
   const GLYPH_PREFIX = 'glyph_';                               // GlyphPlaceholders.java:380
   const RAW_PREFIX = GLYPH_PREFIX + 'raw_';                    // GlyphPlaceholders.java:383
   const LEVEL_PREFIX = 'level_';                               // GlyphPlaceholders.java:386
@@ -874,7 +874,7 @@
     }
     return null;
   }
-  /** %beltaria_<params>% as PlaceholderAPI shows it: resolved, or left as typed when null. */
+  /** %beltariacontent_<params>% as PlaceholderAPI shows it: resolved, or left as typed when null. */
   function placeholder(glyphs, params) {
     const r = resolve(glyphs, params);
     return r == null ? '%' + IDENTIFIER + '_' + params + '%' : r;
@@ -1426,7 +1426,7 @@
     if (/image haute de/.test(text)) return 'Hauteur refusée : 8, 16, 32 ou 64 px seulement (l\'image est toujours affichée à la hauteur d\'une lettre).';
     if (/entierement transparente/.test(text)) return 'Image entièrement transparente : rien à dessiner.';
     if (/cases ; 32 au plus/.test(text)) return 'Trop large : 32 cases au plus (256 px d\'interface), marges transparentes déjà retirées.';
-    if (/identifiant invalide/.test(text)) return 'Identifiant refusé : minuscules, chiffres, « _ », « . », « - » seulement, et pas de préfixe raw_ (il se confondrait avec %beltaria_glyph_raw_…%). Modifiez-le ci-dessus.';
+    if (/identifiant invalide/.test(text)) return 'Identifiant refusé : minuscules, chiffres, « _ », « . », « - » seulement, et pas de préfixe raw_ (il se confondrait avec %beltariacontent_glyph_raw_…%). Modifiez-le ci-dessus.';
     if (/texture\.png attendue/.test(text)) return 'Dossier sans texture.png : BeltariaContent le saute.';
     if (/pas une image lisible|image illisible/.test(text)) return 'Image illisible par Java (PNG, JPEG, GIF ou BMP attendu).';
     if (/caractere impose/.test(text)) return 'Le caractère imposé dans pack.json chevauche une autre icône imposée, ou sort de U+F900–U+FDFF.';
@@ -1921,7 +1921,7 @@
     rect(ctx, s, cx - half - 1, 1, cx + half + 1, 10, 0x40000000);
     drawString(ctx, tagText, cx + Math.trunc(-w / 2), 2, 0xFFFFFF, false, s);
     const info = $('pvTagInfo');
-    info.textContent = 'Préfixe d\'équipe : ' + t.tagPrefix.length + '/' + max + ' caractères' + (t.tagPrefix.length > max ? ' — trop long, le 1.8 n\'en garde que ' + max + ' (aperçu tronqué)' : '') + (t.kind === 'glyph' ? ' (tagprefix « %beltaria_glyph_raw_' + t.id + '% &c »)' : '');
+    info.textContent = 'Préfixe d\'équipe : ' + t.tagPrefix.length + '/' + max + ' caractères' + (t.tagPrefix.length > max ? ' — trop long, le 1.8 n\'en garde que ' + max + ' (aperçu tronqué)' : '') + (t.kind === 'glyph' ? ' (tagprefix « %beltariacontent_glyph_raw_' + t.id + '% &c »)' : '');
     info.className = 'info' + (t.tagPrefix.length > max ? ' over' : '');
     info.dataset.length = String(t.tagPrefix.length);
 
@@ -1993,11 +1993,11 @@
     if (key.startsWith('g:')) {
       const id = key.slice(2), g = r.glyphs[id];
       if (!g) { box.innerHTML = '<p class="empty">Icône laissée de côté.</p>'; return; }
-      rows.push(['%beltaria_glyph_' + id + '%', '§f + icône : garde ses couleurs', g.text.length, '3 × ' + g.cells + ' cases', '%beltaria_glyph_' + id + '%']);
-      rows.push(['%beltaria_glyph_raw_' + id + '%', 'icône seule : prend la couleur qui précède', g.raw.length, '3 × ' + g.cells + ' − 2', '%beltaria_glyph_raw_' + id + '%']);
+      rows.push(['%beltariacontent_glyph_' + id + '%', '§f + icône : garde ses couleurs', g.text.length, '3 × ' + g.cells + ' cases', '%beltariacontent_glyph_' + id + '%']);
+      rows.push(['%beltariacontent_glyph_raw_' + id + '%', 'icône seule : prend la couleur qui précède', g.raw.length, '3 × ' + g.cells + ' − 2', '%beltariacontent_glyph_raw_' + id + '%']);
       rows.push([L.escaped(g.raw), 'séquence YAML, sans PlaceholderAPI (entre guillemets doubles)', g.raw.length, '', L.escaped(g.raw)]);
       const group = id.charAt(0).toUpperCase() + id.slice(1);
-      yaml = '# TAB, groups.yml (avec PlaceholderAPI)\n' + group + ':\n  tabprefix: "%beltaria_glyph_' + id + '% &c"\n  tagprefix: "%beltaria_glyph_raw_' + id + '% &c"';
+      yaml = '# TAB, groups.yml (avec PlaceholderAPI)\n' + group + ':\n  tabprefix: "%beltariacontent_glyph_' + id + '% &c"\n  tagprefix: "%beltariacontent_glyph_raw_' + id + '% &c"';
       plain = '# YAML sans PlaceholderAPI (items.yml, autres plugins) : guillemets DOUBLES\nprefix: "&f' + L.escaped(g.raw) + ' &c"\nlore:\n  - "&f' + L.escaped(g.raw) + ' &7Réservé au grade ' + group + '"';
       const tag = g.raw.length + 3;
       notes.push([tag > L.NAMETAG_PREFIX_MAX ? 'error' : 'ok', 'Nametag : le tagprefix ci-dessus fait ' + tag + ' caractères une fois résolu (' + L.NAMETAG_PREFIX_MAX + ' au plus en 1.8).' + (tag > L.NAMETAG_PREFIX_MAX ? ' Raccourcissez l\'image ou retirez « &c ».' : '')]);
@@ -2006,11 +2006,11 @@
       const style = key.slice(2), level = $('pvLevel').value;
       const badge = L.levelRender(r.glyphs, style, level);
       const digits = L.levelDigits(L.javaTrim(level));
-      const ph = '%beltaria_level_' + style + '_' + level + '%';
+      const ph = '%beltariacontent_level_' + style + '_' + level + '%';
       rows.push([ph, badge ? 'badge, précédé de §f' : 'ne se résout pas : reste tel quel en jeu', badge ? badge.length : '—', digits ? '3 × ' + digits.length + ' chiffres + 6' : '', ph]);
-      rows.push(['%beltaria_level_' + style + '_{player_level}%', 'le niveau pris à un autre placeholder', '', '3 × chiffres + 6', '%beltaria_level_' + style + '_{player_level}%']);
+      rows.push(['%beltariacontent_level_' + style + '_{player_level}%', 'le niveau pris à un autre placeholder', '', '3 × chiffres + 6', '%beltariacontent_level_' + style + '_{player_level}%']);
       if (badge) rows.push(['&f' + L.escaped(badge.slice(2)), 'ce niveau en séquence YAML, sans PlaceholderAPI', badge.length, '', '&f' + L.escaped(badge.slice(2))]);
-      yaml = '# TAB, groups.yml (avec PlaceholderAPI)\nJoueur:\n  tabprefix: "%beltaria_level_' + style + '_{player_level}% &f"';
+      yaml = '# TAB, groups.yml (avec PlaceholderAPI)\nJoueur:\n  tabprefix: "%beltariacontent_level_' + style + '_{player_level}% &f"';
       const missing = L.PIECES.map(p => style + '_' + p).filter(id => !r.glyphs[id]);
       if (missing.length) notes.push(['error', 'Pièces manquantes ou laissées de côté : ' + missing.join(', ') + '. Un niveau qui en a besoin laisse le placeholder tel quel.']);
       else notes.push(['ok', 'Style complet : les 12 pièces sont placées.']);
