@@ -23,6 +23,7 @@ export interface Route {
 const legacy = (label: string, page: string): LegacyTool => ({ label, href: `../${page}` });
 
 export const HOME_PATH = '/';
+export const GLYPHS_PATH = '/glyphs';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -103,7 +104,7 @@ export const ROUTES: readonly Route[] = [
     legacy: [legacy('Éditeur de minerais', 'ores-editor.html')],
   },
   {
-    path: '/glyphs',
+    path: GLYPHS_PATH,
     folder: 'glyphs',
     label: 'Icônes et grades',
     section: 'Contenu',

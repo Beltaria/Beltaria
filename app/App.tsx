@@ -1,10 +1,11 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChild } from 'preact';
-import { HOME_PATH, findRoute, type Route } from './routes';
+import { GLYPHS_PATH, HOME_PATH, findRoute, type Route } from './routes';
 import { useHashPath } from './useHashPath';
 import { Shell } from './shell/Shell';
 import { Atelier } from './screens/Atelier';
 import { Placeholder } from './screens/Placeholder';
+import { GlyphsScreen } from './screens/glyphs/GlyphsScreen';
 import { NotFound } from './screens/NotFound';
 
 const APP_NAME = 'Beltaria Studio';
@@ -12,7 +13,9 @@ const APP_NAME = 'Beltaria Studio';
 export const documentTitle = (screenTitle: string): string => `${screenTitle} · ${APP_NAME}`;
 
 function screenFor(route: Route): ComponentChild {
-  return route.path === HOME_PATH ? <Atelier /> : <Placeholder route={route} />;
+  if (route.path === HOME_PATH) return <Atelier />;
+  if (route.path === GLYPHS_PATH) return <GlyphsScreen route={route} />;
+  return <Placeholder route={route} />;
 }
 
 export function App() {
