@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HOME_PATH, ROUTES, findRoute, hrefOf } from './routes';
 import { pathFromHash } from './useHashPath';
 import { groupBySection } from './shell/groupBySection';
+import { CONTENT_TYPES } from '../src/pack/layout';
+import { countLabel } from './pack/format';
 
 describe('route table', () => {
   it('has 14 entries with unique paths, the home first', () => {
@@ -17,11 +19,28 @@ describe('route table', () => {
     expect(pages).toHaveLength(9);
   });
 
+  it('gives each content folder of the pack to exactly one screen', () => {
+    const folders = ROUTES.flatMap((r) => (r.folder ? [r.folder] : []));
+    expect([...folders].sort()).toEqual(CONTENT_TYPES.map((t) => t.folder).sort());
+  });
+
   it('finds routes by path and builds their hash', () => {
     const items = findRoute('/items');
     expect(items?.label).toBe('Items');
     expect(items && hrefOf(items)).toBe('#/items');
     expect(findRoute('/nope')).toBeUndefined();
+  });
+});
+
+describe('countLabel', () => {
+  it.each([
+    [0, '0 élément'],
+    [1, '1 élément'],
+    [2, '2 éléments'],
+    [564, '564 éléments'],
+    [1200, '1200 éléments'],
+  ])('%d -> %j', (n, label) => {
+    expect(countLabel(n)).toBe(label);
   });
 });
 

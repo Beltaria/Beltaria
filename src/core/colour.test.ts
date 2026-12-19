@@ -55,7 +55,7 @@ describe('hex conversion', () => {
     );
   });
 
-  it('round-trips the full 24-bit space exhaustively in chunks', () => {
+  it('round-trips a stride sample of the 24-bit space (every 4099th value)', () => {
     for (let n = 0; n < 0x1000000; n += 4099) {
       const c = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
       expect(hexToRgb(rgbToHex(c.r, c.g, c.b))).toEqual(c);

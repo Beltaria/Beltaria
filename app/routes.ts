@@ -1,5 +1,6 @@
 // Route table of the Studio: one entry per navigation item, in navigation order.
 // Screens that are not built yet render the shared placeholder screen.
+import type { ContentFolder } from '../src/pack/layout';
 
 export interface LegacyTool {
   readonly label: string;
@@ -12,6 +13,8 @@ export interface Route {
   readonly path: string;
   readonly label: string;
   readonly section: string | null;
+  /** Content folder under `pack-src/` whose count the navigation shows, for content screens. */
+  readonly folder?: ContentFolder;
   /** What the screen will let you do, in one phrase. */
   readonly purpose: string;
   readonly legacy: readonly LegacyTool[];
@@ -42,6 +45,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/items',
+    folder: 'items',
     label: 'Items',
     section: 'Contenu',
     purpose: 'Régler la texture, la fiche et l’aperçu 3D d’un item.',
@@ -49,6 +53,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/armor',
+    folder: 'armor',
     label: "Sets d'armure",
     section: 'Contenu',
     purpose: 'Voir les calques portés sur un mannequin et recolorer un set depuis un lingot.',
@@ -59,6 +64,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/wings',
+    folder: 'wings',
     label: 'Ailes',
     section: 'Contenu',
     purpose: 'Placer une aile sur le joueur et régler son modèle.',
@@ -66,6 +72,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/auras',
+    folder: 'auras',
     label: 'Auras',
     section: 'Contenu',
     purpose: 'Composer une aura et la voir autour du joueur.',
@@ -73,6 +80,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/trails',
+    folder: 'motes',
     label: 'Traînées',
     section: 'Contenu',
     purpose: 'Créer les modèles de traînée laissés derrière le joueur.',
@@ -80,6 +88,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/blocks',
+    folder: 'blocks',
     label: 'Blocs et caisses',
     section: 'Contenu',
     purpose: 'Éditer les textures et les noms des blocs et des caisses.',
@@ -87,6 +96,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/ores',
+    folder: 'ores',
     label: 'Minerais',
     section: 'Contenu',
     purpose: 'Régler les faces, la lueur, le butin et la génération des minerais.',
@@ -94,6 +104,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/glyphs',
+    folder: 'glyphs',
     label: 'Icônes et grades',
     section: 'Contenu',
     purpose: 'Vérifier les icônes du texte et composer les badges de grade.',
@@ -104,6 +115,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/mobs',
+    folder: 'monsters',
     label: 'Monstres et PNJ',
     section: 'Contenu',
     purpose: 'Relier un modèle de monstre ou de PNJ à sa texture et à ses animations.',
@@ -111,6 +123,7 @@ export const ROUTES: readonly Route[] = [
   },
   {
     path: '/sounds',
+    folder: 'sounds',
     label: 'Sons',
     section: 'Contenu',
     purpose: 'Vérifier et ranger les sons du pack.',

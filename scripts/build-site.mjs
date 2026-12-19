@@ -15,11 +15,31 @@ const APP_OUT = path.join(ROOT, 'dist', 'app');
 // the Pages workflow is never run through Jekyll.
 const LEGACY_ASSETS = ['studio.css', 'studio-nav.js'];
 
+// The legacy pages, by name: a new root page ships only once it is added here.
+const LEGACY_PAGES = [
+  'index.html',
+  'animforge.html',
+  'armor_and_ingot_fusion.html',
+  'armor_layer_preview.html',
+  'gif_to_spritesheet.html',
+  'glyph-checker.html',
+  'item-3d-maker.html',
+  'mc_animforge_1_8_9_g_n_rateur_d_animations_pixel_art_minecraft.html',
+  'ores-editor.html',
+  'pixelpalette_studio.html',
+  'rank-generator.html',
+];
+
 async function legacyFiles() {
-  const entries = await readdir(ROOT, { withFileTypes: true });
-  const pages = entries.filter((e) => e.isFile() && e.name.endsWith('.html')).map((e) => e.name);
-  if (!pages.includes('index.html')) throw new Error(`index.html not found in ${ROOT}`);
-  return [...pages.sort(), ...LEGACY_ASSETS];
+  const files = [...LEGACY_PAGES, ...LEGACY_ASSETS];
+  const present = new Set(
+    (await readdir(ROOT, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name),
+  );
+  const missing = files.filter((f) => !present.has(f));
+  if (missing.length > 0) {
+    throw new Error(`build-site: listed legacy file(s) missing from ${ROOT}: ${missing.join(', ')}`);
+  }
+  return files;
 }
 
 await rm(SITE, { recursive: true, force: true });

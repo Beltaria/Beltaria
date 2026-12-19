@@ -28,6 +28,7 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: var(--target);
@@ -39,6 +40,14 @@
 }
 
 .item:hover { background: var(--c-panel-2); color: var(--c-text); }
+
+.count {
+  margin-left: auto;
+  padding-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--c-muted);
+}
 
 .item[aria-current='page'] {
   background: var(--c-nav-active);

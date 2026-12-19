@@ -218,6 +218,18 @@ describe('forged archives', () => {
     await expectZipError(() => extractZipEntry(SAMPLE, forged), /outside the file/);
   });
 
+  it('rejects a forged entry record with a negative or non-integer size, as a ZipError', async () => {
+    const stored = firstEntry(SAMPLE);
+    const deflated = firstEntry(zipSync({ d: [new Uint8Array(500).fill(3), { level: 6 }] }));
+    const deflatedZip = zipSync({ d: [new Uint8Array(500).fill(3), { level: 6 }] });
+    for (const bad of [-1, -5000, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      for (const field of ['size', 'compressedSize'] as const) {
+        await expectZipError(() => extractZipEntry(SAMPLE, { ...stored, [field]: bad }), /size/);
+        await expectZipError(() => extractZipEntry(deflatedZip, { ...deflated, [field]: bad }), /size/);
+      }
+    }
+  });
+
   it('refuses Zip64 markers', async () => {
     await expectZipError(() => indexZip(patched(SAMPLE, w16(EOCD + 10, 0xffff))), /Zip64/);
     await expectZipError(() => indexZip(patched(SAMPLE, w32(EOCD + 16, 0xffffffff))), /Zip64/);

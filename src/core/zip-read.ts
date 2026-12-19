@@ -177,6 +177,11 @@ export async function extractZipEntry(
   if (entry.method !== 0 && entry.method !== 8) {
     throw new ZipError(`Unsupported zip: compression method ${String(entry.method)}`, name);
   }
+  for (const [label, value] of [['size', entry.size], ['compressed size', entry.compressedSize]] as const) {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new ZipError(`Corrupt zip: entry ${label} ${String(value)} is not a non-negative integer`, name);
+    }
+  }
   if (entry.size > maxEntrySize) {
     throw new ZipError(`Entry too large: ${String(entry.size)} bytes declared, limit ${String(maxEntrySize)}`, name);
   }

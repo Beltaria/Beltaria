@@ -51,6 +51,17 @@ h1, h2, h3 { line-height: 1.2; }
 
 code, .mono { font-family: var(--font-mono); font-size: 13px; }
 
+/* Read by assistive technology, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
