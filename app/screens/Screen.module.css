@@ -1,0 +1,47 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1080px;
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+.title:focus { outline: none; }
+.title:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 4px; }
+
+.lead {
+  margin: 8px 0 0;
+  max-width: 720px;
+  color: var(--c-muted);
+}
+
+.subtitle {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.panel {
+  padding: 18px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+}
+
+.panel > p { margin: 0 0 12px; }
+
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 16px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius);
+  color: var(--c-link);
+  font-weight: 600;
+  text-decoration: none;
+}

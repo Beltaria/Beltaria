@@ -6,8 +6,9 @@ module.exports = defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },
   },
+  // Tests run against the assembled site, exactly what GitHub Pages serves.
   webServer: {
-    command: 'npx http-server -p 4173 -s -c-1 .',
+    command: 'npm run build:site && npx http-server -p 4173 -s -c-1 site',
     url: 'http://127.0.0.1:4173/index.html',
     reuseExistingServer: !process.env.CI,
   },

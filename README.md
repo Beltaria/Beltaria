@@ -49,3 +49,16 @@ npm test
 ```
 
 Ils tournent aussi automatiquement sur GitHub Actions à chaque push.
+
+## Développement
+
+Le nouveau Studio (Vite, TypeScript, Preact) se trouve dans `app/` et sera servi sous `next/`. Les
+outils actuels restent à la racine jusqu'à leur remplacement.
+
+```sh
+npm install          # dépendances
+npm run dev          # nouveau Studio en local, rechargé à chaque modification
+npm run build:site   # site complet dans site/ : outils actuels + nouveau Studio dans site/next/
+npm test             # tests Playwright, sur le site assemblé
+npm run test:unit    # tests unitaires (Vitest)
+```
