@@ -10,7 +10,9 @@
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
     "types": [],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "app"]
 }
