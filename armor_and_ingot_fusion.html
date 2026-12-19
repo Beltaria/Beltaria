@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Générateur & Ajusteur Pixel Art</title>
+    <title>Fusion &amp; Texturing — Palette Exacte</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="studio.css">
@@ -15,13 +15,52 @@
         .drop-zone:focus-within { border-color: var(--st-accent-hover); }
         /* En-tête commun : titre sur une ligne (coupé proprement si l'écran est trop étroit) */
         .st-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Boutons de mode de transfert */
+        .mode-btn {
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .mode-btn[aria-pressed="true"] {
+            background-color: rgba(147, 51, 234, 0.25);
+            border-color: rgba(168, 85, 247, 0.75);
+            color: #f3e8ff;
+        }
+
+        /* Pastilles de la palette extraite */
+        .swatch-btn {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+            flex-shrink: 0;
+        }
+        .swatch-btn:hover {
+            transform: scale(1.14);
+            border-color: rgba(255, 255, 255, 0.85);
+            z-index: 5;
+        }
+        .swatch-btn.is-disabled {
+            opacity: 0.28;
+            border-color: rgba(148, 163, 184, 0.35);
+        }
+        .swatch-btn.is-disabled::after {
+            content: "";
+            position: absolute;
+            inset: 2px;
+            background: linear-gradient(135deg, transparent 44%, #f87171 45%, #f87171 55%, transparent 56%);
+            pointer-events: none;
+        }
+
         /* Téléphone et tablette étroite : en-tête non collant pour ne pas masquer les contrôles,
-           cibles tactiles >= 36 px (ajouts proposés pour studio.css) */
+           cibles tactiles >= 36 px */
         @media (max-width: 767px) {
             .st-header { position: static; }
         }
         @media (max-width: 640px) {
-            main button, main select, .st-actions button, .st-actions label { min-height: 36px; }
+            main button:not(.swatch-btn), main select, .st-actions button, .st-actions label { min-height: 36px; }
             main button.w-5, main button.w-6, main button.w-7, main button.w-8 { width: 36px; height: 36px; }
         }
         @media (max-width: 480px) {
@@ -40,7 +79,7 @@
                 </span></div>
                 <div class="min-w-0">
                     <h1 class="st-title">Fusion &amp; Texturing</h1>
-                    <p class="st-subtitle">Teinte du lingot, luminosité de l'armure d'origine</p>
+                    <p class="st-subtitle">Transfert exact de palette (Oklab) du lingot sur la texture de base</p>
                 </div>
             </div>
             <div class="st-actions">
@@ -51,139 +90,179 @@
 
     <main class="st-main flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- Colonne Gauche : Entrées & Filtres -->
-            <div class="lg:col-span-5 flex flex-col gap-4 min-w-0">
+        <!-- Colonne Gauche : Entrées & Réglages -->
+        <div class="lg:col-span-5 flex flex-col gap-4 min-w-0">
 
-                <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
-                    <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
-                        <span class="st-step">1</span>
-                        <div>
-                            <h2 class="font-bold text-sm text-white">Images sources</h2>
-                            <p class="text-[11px] text-slate-400">Cliquez ou glissez-déposez un PNG dans chaque case</p>
-                        </div>
+            <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
+                <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
+                    <span class="st-step">1</span>
+                    <div>
+                        <h2 class="font-bold text-sm text-white">Images sources</h2>
+                        <p class="text-[11px] text-slate-400">Cliquez ou glissez-déposez un PNG dans chaque case</p>
                     </div>
+                </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <!-- Input Armure -->
-                        <div class="flex flex-col gap-1.5 min-w-0">
-                            <span class="text-xs font-semibold text-slate-300 text-center">Armure de base</span>
-                            <label class="drop-zone block w-full max-w-[260px] mx-auto aspect-square border-2 border-dashed border-slate-700 hover:border-purple-500/60 rounded-xl cursor-pointer relative group transition-colors overflow-hidden st-checker" title="Choisir l'armure de base">
-                                <input type="file" id="input-armor" accept="image/png, image/jpeg" class="sr-only">
-                                <img id="preview-armor" class="absolute inset-0 w-full h-full object-contain st-pixelated hidden p-2" src="" alt="Armure">
-                                <div id="placeholder-armor" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 group-hover:text-purple-300 transition-colors bg-slate-950/40">
-                                    <svg class="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                                    <span class="text-xs font-semibold">Charger</span>
-                                    <span class="text-[10px] text-slate-500">PNG / JPEG</span>
-                                </div>
-                            </label>
-                        </div>
-
-                        <!-- Input Lingot -->
-                        <div class="flex flex-col gap-1.5 min-w-0">
-                            <span class="text-xs font-semibold text-slate-300 text-center">Lingot (couleur)</span>
-                            <label class="drop-zone block w-full max-w-[260px] mx-auto aspect-square border-2 border-dashed border-slate-700 hover:border-purple-500/60 rounded-xl cursor-pointer relative group transition-colors overflow-hidden st-checker" title="Choisir le lingot de référence">
-                                <input type="file" id="input-ingot" accept="image/png, image/jpeg" class="sr-only">
-                                <img id="preview-ingot" class="absolute inset-0 w-full h-full object-contain st-pixelated hidden p-2" src="" alt="Lingot">
-                                <div id="placeholder-ingot" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 group-hover:text-purple-300 transition-colors bg-slate-950/40">
-                                    <svg class="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                                    <span class="text-xs font-semibold">Charger</span>
-                                    <span class="text-[10px] text-slate-500">PNG / JPEG</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="controls-panel" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5 opacity-50 pointer-events-none transition-opacity duration-300">
-                    <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-                        <div class="flex items-center gap-2">
-                            <span class="st-step">2</span>
-                            <div>
-                                <h2 class="font-bold text-sm text-white">Ajustements manuels</h2>
-                                <p class="text-[11px] text-slate-400">Actifs une fois les deux images chargées</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Input Texture de base -->
+                    <div class="flex flex-col gap-1.5 min-w-0">
+                        <span class="text-xs font-semibold text-slate-300 text-center">Armure de base</span>
+                        <label class="drop-zone block w-full max-w-[260px] mx-auto aspect-square border-2 border-dashed border-slate-700 hover:border-purple-500/60 rounded-xl cursor-pointer relative group transition-colors overflow-hidden st-checker" title="Choisir la texture de base">
+                            <input type="file" id="input-armor" accept="image/png, image/jpeg, image/webp" class="sr-only">
+                            <img id="preview-armor" class="absolute inset-0 w-full h-full object-contain st-pixelated hidden p-2" src="" alt="Armure">
+                            <div id="placeholder-armor" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 group-hover:text-purple-300 transition-colors bg-slate-950/40">
+                                <svg class="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                <span class="text-xs font-semibold">Charger</span>
+                                <span class="text-[10px] text-slate-500">PNG / JPEG</span>
                             </div>
-                        </div>
-                        <button id="btn-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500">Réinitialiser</button>
-                    </div>
-
-                    <div class="flex flex-col gap-4 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                        <label class="flex flex-col gap-1.5">
-                            <span class="flex justify-between text-xs">
-                                <span class="font-medium text-slate-300">Teinte</span>
-                                <span id="val-hue" class="st-mono font-semibold text-purple-300">0°</span>
-                            </span>
-                            <input type="range" id="slider-hue" min="-180" max="180" value="0" class="w-full">
-                        </label>
-                        <label class="flex flex-col gap-1.5">
-                            <span class="flex justify-between text-xs">
-                                <span class="font-medium text-slate-300">Saturation</span>
-                                <span id="val-sat" class="st-mono font-semibold text-purple-300">0%</span>
-                            </span>
-                            <input type="range" id="slider-sat" min="-100" max="100" value="0" class="w-full">
-                        </label>
-                        <label class="flex flex-col gap-1.5">
-                            <span class="flex justify-between text-xs">
-                                <span class="font-medium text-slate-300">Luminosité</span>
-                                <span id="val-bri" class="st-mono font-semibold text-purple-300">0%</span>
-                            </span>
-                            <input type="range" id="slider-bri" min="-100" max="100" value="0" class="w-full">
-                        </label>
-                        <label class="flex flex-col gap-1.5">
-                            <span class="flex justify-between text-xs">
-                                <span class="font-medium text-slate-300">Contraste</span>
-                                <span id="val-con" class="st-mono font-semibold text-purple-300">0%</span>
-                            </span>
-                            <input type="range" id="slider-con" min="-100" max="100" value="0" class="w-full">
                         </label>
                     </div>
-                </section>
-            </div>
 
-            <!-- Colonne Droite : Rendu & Export -->
-            <section class="lg:col-span-7 min-w-0 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
-                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="st-step">3</span>
-                        <div>
-                            <h2 class="font-bold text-sm text-white">Résultat final</h2>
-                            <p class="text-[11px] text-slate-400">Aperçu aux dimensions de l'armure</p>
-                        </div>
+                    <!-- Input Référence couleur -->
+                    <div class="flex flex-col gap-1.5 min-w-0">
+                        <span class="text-xs font-semibold text-slate-300 text-center">Lingot (couleur)</span>
+                        <label class="drop-zone block w-full max-w-[260px] mx-auto aspect-square border-2 border-dashed border-slate-700 hover:border-purple-500/60 rounded-xl cursor-pointer relative group transition-colors overflow-hidden st-checker" title="Choisir la texture de référence couleur">
+                            <input type="file" id="input-ingot" accept="image/png, image/jpeg, image/webp" class="sr-only">
+                            <img id="preview-ingot" class="absolute inset-0 w-full h-full object-contain st-pixelated hidden p-2" src="" alt="Lingot">
+                            <div id="placeholder-ingot" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 group-hover:text-purple-300 transition-colors bg-slate-950/40">
+                                <svg class="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                <span class="text-xs font-semibold">Charger</span>
+                                <span class="text-[10px] text-slate-500">PNG / JPEG</span>
+                            </div>
+                        </label>
                     </div>
-                    <span id="image-size" class="px-2 py-1 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[11px] font-bold st-mono whitespace-nowrap">-- x -- px</span>
-                </div>
-
-                <div class="w-full max-w-md mx-auto aspect-square relative rounded-xl overflow-hidden border-2 border-slate-800 st-checker flex items-center justify-center p-4">
-                    <canvas id="preview-canvas" class="relative z-10 w-full h-full object-contain st-pixelated drop-shadow-md hidden"></canvas>
-                    <div id="preview-placeholder" class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-6 bg-slate-950/50">
-                        <svg class="w-14 h-14 text-slate-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        <span class="text-slate-300 text-sm font-semibold">Aucun résultat pour l'instant</span>
-                        <span class="text-slate-500 text-xs mt-1">Chargez l'armure (1) et le lingot (2) : la fusion s'affiche ici.</span>
-                    </div>
-                </div>
-
-                <button id="btn-download" type="button" disabled class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Télécharger la texture
-                </button>
-                <div class="flex flex-col gap-1.5">
-                    <label for="download-name" class="text-xs font-medium text-slate-300">Nom du fichier téléchargé</label>
-                    <select id="download-name" class="st-select w-full min-w-0">
-                        <option value="recolor">Nom de l'armure + _recolor.png</option>
-                        <option value="layer_1.png">layer_1.png — casque, plastron, bottes</option>
-                        <option value="layer_2.png">layer_2.png — jambières</option>
-                        <option value="layer.png">layer.png — sert aux deux couches</option>
-                        <option value="helmet.png">helmet.png — icône du casque</option>
-                        <option value="chestplate.png">chestplate.png — icône du plastron</option>
-                        <option value="leggings.png">leggings.png — icône des jambières</option>
-                        <option value="boots.png">boots.png — icône des bottes</option>
-                    </select>
-                    <p id="download-hint" class="text-[11px] text-slate-400 st-mono break-all"></p>
                 </div>
             </section>
 
+            <section id="controls-panel" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5 opacity-50 pointer-events-none transition-opacity duration-300">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="st-step">2</span>
+                        <div>
+                            <h2 class="font-bold text-sm text-white">Transfert de palette &amp; ajustements</h2>
+                            <p class="text-[11px] text-slate-400">Actifs une fois les deux images chargées</p>
+                        </div>
+                    </div>
+                    <button id="btn-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500">Réinitialiser</button>
+                </div>
+
+                <!-- Mode de transfert de couleurs -->
+                <div class="flex flex-col gap-2 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                    <span class="text-xs font-semibold text-slate-300">Méthode de correspondance</span>
+                    <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Méthode de correspondance des couleurs">
+                        <button type="button" class="mode-btn px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold text-center" data-mode="palette" aria-pressed="true">Palette exacte</button>
+                        <button type="button" class="mode-btn px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold text-center" data-mode="quantile" aria-pressed="false">Proportions</button>
+                        <button type="button" class="mode-btn px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold text-center" data-mode="smooth" aria-pressed="false">Dégradé fluide</button>
+                    </div>
+                    <p id="mode-desc" class="text-[11px] text-slate-400 leading-snug">Remplace chaque pixel par la couleur exacte de l'image 2 au même niveau de luminosité (Oklab).</p>
+
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 border-t border-slate-800/70">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="opt-normalize" checked class="accent-purple-500 rounded">
+                            <span>Adapter la plage (Min→Max)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="opt-invert" class="accent-purple-500 rounded">
+                            <span>Inverser sombre/clair</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Palette extraite de l'image 2 -->
+                <div class="flex flex-col gap-2 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-300">Palette extraite (sombre → clair)</span>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-enable-all" type="button" class="hidden text-[10px] font-semibold text-purple-300 hover:text-purple-200 underline">Tout activer</button>
+                            <span id="palette-count" class="text-[11px] st-mono text-purple-300 font-semibold">--</span>
+                        </div>
+                    </div>
+                    <div id="palette-swatches" class="flex flex-wrap gap-1.5 min-h-[26px] items-center">
+                        <span class="text-[11px] text-slate-500">Chargez l'image 2 pour extraire sa palette exacte.</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500">Cliquez sur une couleur pour l'exclure ou la réactiver (utile pour ignorer un contour ou un manche).</p>
+                </div>
+
+                <!-- Ajustements manuels optionnels -->
+                <div class="flex flex-col gap-3.5 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                    <label class="flex flex-col gap-1.5">
+                        <span class="flex justify-between text-xs">
+                            <span class="font-medium text-slate-300">Teinte</span>
+                            <span id="val-hue" class="st-mono font-semibold text-purple-300">0°</span>
+                        </span>
+                        <input type="range" id="slider-hue" min="-180" max="180" value="0" class="w-full">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="flex justify-between text-xs">
+                            <span class="font-medium text-slate-300">Saturation</span>
+                            <span id="val-sat" class="st-mono font-semibold text-purple-300">0%</span>
+                        </span>
+                        <input type="range" id="slider-sat" min="-100" max="100" value="0" class="w-full">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="flex justify-between text-xs">
+                            <span class="font-medium text-slate-300">Luminosité</span>
+                            <span id="val-bri" class="st-mono font-semibold text-purple-300">0%</span>
+                        </span>
+                        <input type="range" id="slider-bri" min="-100" max="100" value="0" class="w-full">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="flex justify-between text-xs">
+                            <span class="font-medium text-slate-300">Contraste</span>
+                            <span id="val-con" class="st-mono font-semibold text-purple-300">0%</span>
+                        </span>
+                        <input type="range" id="slider-con" min="-100" max="100" value="0" class="w-full">
+                    </label>
+                </div>
+            </section>
+        </div>
+
+        <!-- Colonne Droite : Rendu & Export -->
+        <section class="lg:col-span-7 min-w-0 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="st-step">3</span>
+                    <div>
+                        <h2 class="font-bold text-sm text-white">Résultat final</h2>
+                        <p class="text-[11px] text-slate-400">Aperçu aux dimensions de l'armure</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-compare" type="button" disabled class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 text-[11px] font-semibold transition select-none" title="Maintenez ou cliquez pour voir l'image de base">Voir l'original</button>
+                    <span id="image-size" class="px-2 py-1 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[11px] font-bold st-mono whitespace-nowrap">-- x -- px</span>
+                </div>
+            </div>
+
+            <div class="w-full max-w-md mx-auto aspect-square relative rounded-xl overflow-hidden border-2 border-slate-800 st-checker flex items-center justify-center p-4">
+                <canvas id="preview-canvas" class="relative z-10 w-full h-full object-contain st-pixelated drop-shadow-md hidden"></canvas>
+                <div id="preview-placeholder" class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-6 bg-slate-950/50">
+                    <svg class="w-14 h-14 text-slate-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="text-slate-300 text-sm font-semibold">Aucun résultat pour l'instant</span>
+                    <span class="text-slate-500 text-xs mt-1">Chargez l'armure (1) et le lingot (2) : la fusion s'affiche ici.</span>
+                </div>
+            </div>
+
+            <button id="btn-download" type="button" disabled class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Télécharger la texture
+            </button>
+            <div class="flex flex-col gap-1.5">
+                <label for="download-name" class="text-xs font-medium text-slate-300">Nom du fichier téléchargé</label>
+                <select id="download-name" class="st-select w-full min-w-0">
+                    <option value="recolor">Nom de l'armure + _recolor.png</option>
+                    <option value="layer_1.png">layer_1.png — casque, plastron, bottes</option>
+                    <option value="layer_2.png">layer_2.png — jambières</option>
+                    <option value="layer.png">layer.png — sert aux deux couches</option>
+                    <option value="helmet.png">helmet.png — icône du casque</option>
+                    <option value="chestplate.png">chestplate.png — icône du plastron</option>
+                    <option value="leggings.png">leggings.png — icône des jambières</option>
+                    <option value="boots.png">boots.png — icône des bottes</option>
+                </select>
+                <p id="download-hint" class="text-[11px] text-slate-400 st-mono break-all"></p>
+            </div>
+        </section>
+
     </main>
 
-<!-- -->
     <script>
         const els = {
             inputArmor: document.getElementById('input-armor'),
@@ -193,13 +272,22 @@
             placeArmor: document.getElementById('placeholder-armor'),
             placeIngot: document.getElementById('placeholder-ingot'),
             statusBadge: document.getElementById('status-badge'),
-            
+
             btnReset: document.getElementById('btn-reset'),
             btnDownload: document.getElementById('btn-download'),
+            btnCompare: document.getElementById('btn-compare'),
+            btnEnableAll: document.getElementById('btn-enable-all'),
             controls: document.getElementById('controls-panel'),
             canvas: document.getElementById('preview-canvas'),
             placeholder: document.getElementById('preview-placeholder'),
-            sizeText: document.getElementById('image-size')
+            sizeText: document.getElementById('image-size'),
+
+            modeButtons: document.querySelectorAll('.mode-btn'),
+            modeDesc: document.getElementById('mode-desc'),
+            optNormalize: document.getElementById('opt-normalize'),
+            optInvert: document.getElementById('opt-invert'),
+            paletteSwatches: document.getElementById('palette-swatches'),
+            paletteCount: document.getElementById('palette-count')
         };
 
         const sliders = {
@@ -215,11 +303,22 @@
             con: document.getElementById('val-con')
         };
 
+        const MODE_DESCRIPTIONS = {
+            palette: "Remplace chaque pixel par la couleur exacte de l'image 2 au même niveau de luminosité (Oklab).",
+            quantile: "Reproduit les mêmes proportions de couleurs (sombre / moyen / clair) que l'image 2 avec ses couleurs exactes.",
+            smooth: "Interpole en douceur entre les couleurs de l'image 2 dans l'espace perceptuel Oklab (évite les aplats)."
+        };
+
         const ctx = els.canvas.getContext('2d', { willReadFrequently: true });
-        
+
         let imgArmor = new Image();
         let imgIngot = new Image();
-        let baseImageData = null; 
+        let armorSourceData = null;   // Pixels d'origine de l'image 1
+        let baseImageData = null;     // Résultat du transfert de palette avant filtres manuels
+        let finalImageData = null;    // Résultat final affiché & téléchargé
+        let extractedPalette = [];    // Palette extraite de l'image 2 : [{ r, g, b, L, a, b_, hex, count, enabled }]
+        let currentMode = 'palette';
+        let showingOriginal = false;
         let originalFileName = "armure_coloree.png";
 
         // Noms qu'attend BeltariaContent dans armor/<set>/ : layer_1.png + layer_2.png, ou layer.png
@@ -228,6 +327,7 @@
         const BC_ARMOR_NAMES = ['layer_1.png', 'layer_2.png', 'layer.png', 'helmet.png', 'chestplate.png', 'leggings.png', 'boots.png'];
         const downloadName = document.getElementById('download-name');
         const downloadHint = document.getElementById('download-hint');
+
         function currentDownloadName() {
             return downloadName.value === 'recolor' ? originalFileName : downloadName.value;
         }
@@ -240,14 +340,26 @@
         downloadName.addEventListener('change', updateDownloadHint);
         updateDownloadHint();
 
-        function handleFile(input, imgElement, previewElement, placeholderElement, callback) {
+        function setStatus(text, tone) {
+            els.statusBadge.textContent = text;
+            els.statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold st-mono border ' + (
+                tone === 'ready'
+                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    : tone === 'busy'
+                        ? 'bg-purple-600 text-white border-purple-500'
+                        : tone === 'error'
+                            ? 'bg-red-600/80 text-white border-red-500'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+            );
+        }
+
+        function handleFile(input, imgElement, previewElement, placeholderElement, onLoaded) {
             input.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
 
                 if (input === els.inputArmor) {
                     originalFileName = file.name.replace(/\.[^/.]+$/, "") + "_recolor.png";
-                    // Un fichier déjà nommé à la BC (layer_1.png, helmet.png…) garde son nom par défaut
                     const base = file.name.toLowerCase();
                     if (BC_ARMOR_NAMES.includes(base)) downloadName.value = base;
                     updateDownloadHint();
@@ -259,10 +371,10 @@
                         previewElement.src = imgElement.src;
                         previewElement.classList.remove('hidden');
                         placeholderElement.classList.add('hidden');
-                        callback();
+                        onLoaded();
                     };
                     imgElement.onerror = () => {
-                        els.statusBadge.textContent = "Image invalide";
+                        setStatus("Image invalide", "error");
                     };
                     imgElement.src = event.target.result;
                 };
@@ -270,10 +382,17 @@
             });
         }
 
-        handleFile(els.inputArmor, imgArmor, els.prevArmor, els.placeArmor, processImages);
-        handleFile(els.inputIngot, imgIngot, els.prevIngot, els.placeIngot, processImages);
+        handleFile(els.inputArmor, imgArmor, els.prevArmor, els.placeArmor, () => {
+            cacheArmorSource();
+            processImages();
+        });
+        handleFile(els.inputIngot, imgIngot, els.prevIngot, els.placeIngot, () => {
+            extractPaletteFromIngot();
+            renderPaletteUI();
+            processImages();
+        });
 
-        // Glisser-déposer : transmet le fichier à l'input de la case (même chemin que le clic)
+        // Glisser-déposer : transmet le fichier à l'input de la case
         document.querySelectorAll('.drop-zone').forEach(zone => {
             const input = zone.querySelector('input[type="file"]');
             ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('is-dragover'); }));
@@ -285,36 +404,64 @@
             });
         });
 
-<!-- -->
-        function getAverageColor(img) {
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = img.width;
-            tempCanvas.height = img.height;
-            const tCtx = tempCanvas.getContext('2d');
-            tCtx.drawImage(img, 0, 0);
-            const data = tCtx.getImageData(0, 0, img.width, img.height).data;
-            
-            let r = 0, g = 0, b = 0, count = 0;
-            for (let i = 0; i < data.length; i += 4) {
-                if (data[i+3] > 0) { // Ignorer la transparence
-                    r += data[i];
-                    g += data[i+1];
-                    b += data[i+2];
-                    count++;
-                }
-            }
-            if(count === 0) return [0,0,0];
-            return [r/count, g/count, b/count];
+        // ============================================================
+        // Conversions colorimétriques : sRGB <-> Oklab & sRGB <-> HSL
+        // ============================================================
+        function srgbToLinear(c) {
+            const v = c / 255;
+            return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+
+        function linearToSrgb(v) {
+            const clamped = Math.max(0, Math.min(1, v));
+            const s = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+            return Math.round(Math.max(0, Math.min(255, s * 255)));
+        }
+
+        function rgbToOklab(r, g, b) {
+            const rl = srgbToLinear(r);
+            const gl = srgbToLinear(g);
+            const bl = srgbToLinear(b);
+
+            const l = Math.cbrt(0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl);
+            const m = Math.cbrt(0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl);
+            const s = Math.cbrt(0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl);
+
+            return [
+                0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+            ];
+        }
+
+        function oklabToRgb(L, a, b) {
+            const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+            const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+            const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+            const l = l_ * l_ * l_;
+            const m = m_ * m_ * m_;
+            const s = s_ * s_ * s_;
+
+            const rl = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+            const gl = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+            const bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+            return [linearToSrgb(rl), linearToSrgb(gl), linearToSrgb(bl)];
+        }
+
+        function rgbToHex(r, g, b) {
+            return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
         }
 
         function rgbToHsl(r, g, b) {
-            r /= 255, g /= 255, b /= 255;
-            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
             let h, s, l = (max + min) / 2;
-            if (max == min) {
-                h = s = 0; // achromatique
+            if (max === min) {
+                h = s = 0;
             } else {
-                let d = max - min;
+                const d = max - min;
                 s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
                 switch (max) {
                     case r: h = (g - b) / d + (g < b ? 6 : 0); break;
@@ -328,89 +475,365 @@
 
         function hslToRgb(h, s, l) {
             let r, g, b;
-            if (s == 0) {
+            if (s === 0) {
                 r = g = b = l;
             } else {
-                let hue2rgb = function hue2rgb(p, q, t) {
+                const hue2rgb = (p, q, t) => {
                     if (t < 0) t += 1;
                     if (t > 1) t -= 1;
-                    if (t < 1/6) return p + (q - p) * 6 * t;
-                    if (t < 1/2) return q;
-                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    if (t < 1 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1 / 2) return q;
+                    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
                     return p;
-                }
-                let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-                let p = 2 * l - q;
-                r = hue2rgb(p, q, h + 1/3);
+                };
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1 / 3);
                 g = hue2rgb(p, q, h);
-                b = hue2rgb(p, q, h - 1/3);
+                b = hue2rgb(p, q, h - 1 / 3);
             }
             return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
         }
 
-<!-- -->
+        // ============================================================
+        // Extraction exacte de la palette de l'image 2 (Lingot)
+        // ============================================================
+        function cacheArmorSource() {
+            if (!imgArmor.naturalWidth) return;
+            const temp = document.createElement('canvas');
+            temp.width = imgArmor.width;
+            temp.height = imgArmor.height;
+            const tCtx = temp.getContext('2d', { willReadFrequently: true });
+            tCtx.drawImage(imgArmor, 0, 0);
+            armorSourceData = tCtx.getImageData(0, 0, temp.width, temp.height);
+        }
+
+        function extractPaletteFromIngot() {
+            extractedPalette = [];
+            if (!imgIngot.naturalWidth) return;
+
+            const temp = document.createElement('canvas');
+            temp.width = imgIngot.width;
+            temp.height = imgIngot.height;
+            const tCtx = temp.getContext('2d', { willReadFrequently: true });
+            tCtx.drawImage(imgIngot, 0, 0);
+            const data = tCtx.getImageData(0, 0, temp.width, temp.height).data;
+
+            // Comptage des pixels opaques (seuil alpha >= 128 pour éviter les bords anti-aliasés)
+            const countMap = new Map();
+            let totalPixels = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] >= 128) {
+                    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+                    countMap.set(key, (countMap.get(key) || 0) + 1);
+                    totalPixels++;
+                }
+            }
+            // Repli si l'image entière est semi-transparente
+            if (totalPixels === 0) {
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] > 0) {
+                        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+                        countMap.set(key, (countMap.get(key) || 0) + 1);
+                        totalPixels++;
+                    }
+                }
+            }
+            if (totalPixels === 0) return;
+
+            const uniqueColors = [];
+            countMap.forEach((count, key) => {
+                const r = (key >> 16) & 255;
+                const g = (key >> 8) & 255;
+                const b = key & 255;
+                const [L, a, b_] = rgbToOklab(r, g, b);
+                uniqueColors.push({ r, g, b, L, a, b_, hex: rgbToHex(r, g, b), count, enabled: true });
+            });
+
+            // Si la texture a <= 24 couleurs uniques (pixel art propre), on conserve 100 % des couleurs exactes.
+            // Si elle contient du bruit ou beaucoup de nuances (> 24), on regroupe uniquement les quasi-doublons
+            // perceptuels en gardant la couleur RGB exacte la plus fréquente de chaque bande.
+            let palette = uniqueColors;
+            if (uniqueColors.length > 24) {
+                const byFreq = [...uniqueColors].sort((x, y) => y.count - x.count);
+                let threshold = 0.035;
+                let clusters = [];
+                while (threshold <= 0.085) {
+                    clusters = [];
+                    for (const c of byFreq) {
+                        let matched = false;
+                        for (const cl of clusters) {
+                            const dL = c.L - cl.L;
+                            const da = c.a - cl.a;
+                            const db = c.b_ - cl.b_;
+                            if (Math.hypot(dL, da, db) <= threshold) {
+                                cl.count += c.count;
+                                matched = true;
+                                break;
+                            }
+                        }
+                        if (!matched) {
+                            clusters.push({ ...c });
+                        }
+                    }
+                    if (clusters.length <= 24) break;
+                    threshold += 0.01;
+                }
+                palette = clusters;
+            }
+
+            // Tri perceptuel du plus sombre au plus clair (Oklab L)
+            palette.sort((x, y) => x.L - y.L || y.count - x.count);
+            extractedPalette = palette;
+        }
+
+        function renderPaletteUI() {
+            els.paletteSwatches.innerHTML = '';
+            if (extractedPalette.length === 0) {
+                els.paletteCount.textContent = '--';
+                els.btnEnableAll.classList.add('hidden');
+                els.paletteSwatches.innerHTML = '<span class="text-[11px] text-slate-500">Chargez l\'image 2 pour extraire sa palette exacte.</span>';
+                return;
+            }
+
+            const totalWeight = extractedPalette.reduce((sum, c) => sum + c.count, 0);
+            const activeCount = extractedPalette.filter(c => c.enabled).length;
+            els.paletteCount.textContent = activeCount === extractedPalette.length
+                ? `${extractedPalette.length} couleur${extractedPalette.length > 1 ? 's' : ''}`
+                : `${activeCount} / ${extractedPalette.length} actives`;
+            els.btnEnableAll.classList.toggle('hidden', activeCount === extractedPalette.length);
+
+            extractedPalette.forEach((col, idx) => {
+                const pct = ((col.count / totalWeight) * 100).toFixed(1);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'swatch-btn' + (col.enabled ? '' : ' is-disabled');
+                btn.style.backgroundColor = col.hex;
+                btn.title = `${col.hex} (${pct}%) — Cliquer pour ${col.enabled ? 'exclure' : 'activer'}`;
+                btn.setAttribute('aria-pressed', String(col.enabled));
+                btn.setAttribute('aria-label', `Couleur ${col.hex} (${pct}%)`);
+                btn.addEventListener('click', () => {
+                    // Toujours garder au moins 1 couleur active
+                    if (col.enabled && extractedPalette.filter(c => c.enabled).length <= 1) return;
+                    col.enabled = !col.enabled;
+                    renderPaletteUI();
+                    processImages();
+                });
+                els.paletteSwatches.appendChild(btn);
+            });
+        }
+
+        // ============================================================
+        // Moteur de transfert de palette (Oklab)
+        // ============================================================
+        function buildSmoothRamp(palette) {
+            // Fusionne les stops ayant une luminosité quasi identique pour garantir une rampe strictement croissante
+            const ramp = [];
+            const eps = 0.008;
+            for (const c of palette) {
+                const last = ramp[ramp.length - 1];
+                if (last && Math.abs(c.L - last.L) < eps) {
+                    const total = last.weight + c.count;
+                    last.L = (last.L * last.weight + c.L * c.count) / total;
+                    last.a = (last.a * last.weight + c.a * c.count) / total;
+                    last.b_ = (last.b_ * last.weight + c.b_ * c.count) / total;
+                    last.weight = total;
+                } else {
+                    ramp.push({ L: c.L, a: c.a, b_: c.b_, weight: c.count });
+                }
+            }
+            return ramp;
+        }
+
+        function sampleSmoothRamp(ramp, targetL) {
+            if (ramp.length === 1 || targetL <= ramp[0].L) {
+                return oklabToRgb(ramp[0].L, ramp[0].a, ramp[0].b_);
+            }
+            const last = ramp[ramp.length - 1];
+            if (targetL >= last.L) {
+                return oklabToRgb(last.L, last.a, last.b_);
+            }
+            for (let i = 0; i < ramp.length - 1; i++) {
+                const c0 = ramp[i];
+                const c1 = ramp[i + 1];
+                if (targetL >= c0.L && targetL <= c1.L) {
+                    const span = c1.L - c0.L;
+                    const f = span > 1e-6 ? (targetL - c0.L) / span : 0;
+                    const L = c0.L + (c1.L - c0.L) * f;
+                    const a = c0.a + (c1.a - c0.a) * f;
+                    const b_ = c0.b_ + (c1.b_ - c0.b_) * f;
+                    return oklabToRgb(L, a, b_);
+                }
+            }
+            return oklabToRgb(last.L, last.a, last.b_);
+        }
+
+        function findNearestExactPaletteColor(palette, targetL) {
+            let best = palette[0];
+            let bestDist = Math.abs(palette[0].L - targetL);
+            for (let i = 1; i < palette.length; i++) {
+                const dist = Math.abs(palette[i].L - targetL);
+                if (dist < bestDist - 1e-6 || (Math.abs(dist - bestDist) <= 1e-6 && palette[i].count > best.count)) {
+                    bestDist = dist;
+                    best = palette[i];
+                }
+            }
+            return best;
+        }
+
         function processImages() {
-            // naturalWidth vaut 0 tant qu'une image est absente ou illisible (drawImage échouerait)
-            if (!imgArmor.naturalWidth || !imgIngot.naturalWidth) return;
-            
-            els.statusBadge.textContent = "Génération...";
-            els.statusBadge.classList.replace('bg-slate-800', 'bg-purple-600');
-            els.statusBadge.classList.replace('text-slate-400', 'text-white');
+            if (!armorSourceData || extractedPalette.length === 0) return;
 
-            els.canvas.width = imgArmor.width;
-            els.canvas.height = imgArmor.height;
-            els.sizeText.textContent = `${imgArmor.width} x ${imgArmor.height} px`;
+            setStatus("Génération...", "busy");
 
-            const avgIngotRgb = getAverageColor(imgIngot);
-            const avgIngotHsl = rgbToHsl(avgIngotRgb[0], avgIngotRgb[1], avgIngotRgb[2]);
+            const width = armorSourceData.width;
+            const height = armorSourceData.height;
+            els.canvas.width = width;
+            els.canvas.height = height;
+            els.sizeText.textContent = `${width} x ${height} px`;
 
-            ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
-            ctx.drawImage(imgArmor, 0, 0);
-            const armorData = ctx.getImageData(0, 0, els.canvas.width, els.canvas.height);
-            const d = armorData.data;
+            const activePalette = extractedPalette.filter(c => c.enabled);
+            if (activePalette.length === 0) return;
 
-            // Applique la Teinte et Saturation du lingot, MAIS garde la Luminosité de l'armure
-            for (let i = 0; i < d.length; i += 4) {
-                if (d[i+3] > 0) {
-                    const armorHsl = rgbToHsl(d[i], d[i+1], d[i+2]);
-                    
-                    // Magie ici : Teinte Lingot, Saturation Lingot, LUMINOSITÉ ARMURE
-                    const newRgb = hslToRgb(avgIngotHsl[0], avgIngotHsl[1], armorHsl[2]);
-                    
-                    d[i] = newRgb[0];
-                    d[i+1] = newRgb[1];
-                    d[i+2] = newRgb[2];
+            const normalize = els.optNormalize.checked;
+            const invert = els.optInvert.checked;
+
+            const src = armorSourceData.data;
+            const outData = new ImageData(new Uint8ClampedArray(src), width, height);
+            const dst = outData.data;
+
+            // Calcul de la luminosité Oklab de tous les pixels opaques de l'image 1
+            const pixelL = new Float32Array(width * height);
+            const opaqueIndices = [];
+            let minL1 = Infinity;
+            let maxL1 = -Infinity;
+
+            for (let p = 0, i = 0; i < src.length; p++, i += 4) {
+                if (src[i + 3] > 0) {
+                    const L = rgbToOklab(src[i], src[i + 1], src[i + 2])[0];
+                    pixelL[p] = L;
+                    opaqueIndices.push(p);
+                    if (L < minL1) minL1 = L;
+                    if (L > maxL1) maxL1 = L;
                 }
             }
 
-            baseImageData = armorData;
-            
+            const minL2 = activePalette[0].L;
+            const maxL2 = activePalette[activePalette.length - 1].L;
+            const range1 = maxL1 - minL1;
+            const range2 = maxL2 - minL2;
+
+            if (currentMode === 'quantile' && opaqueIndices.length > 0) {
+                // Mode Distribution (Quantiles) :
+                // Aligne le rang de luminosité de l'image 1 sur la distribution pondérée de l'image 2.
+                // Les pixels de même luminosité dans l'image 1 reçoivent exactement le même rang moyen.
+                const sortedPixels = [...opaqueIndices].sort((a, b) => pixelL[a] - pixelL[b]);
+                const totalP = sortedPixels.length;
+
+                // CDF de la palette active (ordre normal ou inversé)
+                const orderedPal = invert ? [...activePalette].reverse() : activePalette;
+                const totalWeight = orderedPal.reduce((s, c) => s + c.count, 0);
+                const cdf = [];
+                let acc = 0;
+                for (const c of orderedPal) {
+                    acc += c.count / totalWeight;
+                    cdf.push(acc);
+                }
+
+                let idx = 0;
+                while (idx < totalP) {
+                    const refL = pixelL[sortedPixels[idx]];
+                    let end = idx + 1;
+                    while (end < totalP && Math.abs(pixelL[sortedPixels[end]] - refL) < 1e-5) {
+                        end++;
+                    }
+                    // Rang médian de ce niveau de luminosité dans [0, 1]
+                    const rank = ((idx + end - 1) / 2 + 0.5) / totalP;
+                    let chosen = orderedPal[orderedPal.length - 1];
+                    for (let k = 0; k < cdf.length; k++) {
+                        if (rank <= cdf[k] + 1e-9) {
+                            chosen = orderedPal[k];
+                            break;
+                        }
+                    }
+                    for (let j = idx; j < end; j++) {
+                        const off = sortedPixels[j] * 4;
+                        dst[off] = chosen.r;
+                        dst[off + 1] = chosen.g;
+                        dst[off + 2] = chosen.b;
+                    }
+                    idx = end;
+                }
+            } else {
+                const smoothRamp = currentMode === 'smooth' ? buildSmoothRamp(activePalette) : null;
+
+                for (let k = 0; k < opaqueIndices.length; k++) {
+                    const p = opaqueIndices[k];
+                    const L1 = pixelL[p];
+
+                    let targetL;
+                    if (normalize) {
+                        let t = range1 > 1e-5 ? (L1 - minL1) / range1 : 0.5;
+                        if (invert) t = 1 - t;
+                        targetL = minL2 + t * range2;
+                    } else {
+                        targetL = invert ? (minL2 + maxL2 - L1) : L1;
+                    }
+
+                    const off = p * 4;
+                    if (currentMode === 'smooth') {
+                        const [r, g, b] = sampleSmoothRamp(smoothRamp, targetL);
+                        dst[off] = r;
+                        dst[off + 1] = g;
+                        dst[off + 2] = b;
+                    } else {
+                        const chosen = findNearestExactPaletteColor(activePalette, targetL);
+                        dst[off] = chosen.r;
+                        dst[off + 1] = chosen.g;
+                        dst[off + 2] = chosen.b;
+                    }
+                }
+            }
+
+            baseImageData = outData;
+
             // Révéler l'UI
             els.placeholder.classList.add('hidden');
             els.canvas.classList.remove('hidden');
             els.controls.classList.remove('opacity-50', 'pointer-events-none');
             els.btnDownload.disabled = false;
-            
-            els.statusBadge.textContent = "Prêt";
-            els.statusBadge.classList.replace('bg-purple-600', 'bg-emerald-600');
+            els.btnCompare.disabled = false;
 
-            applyFilters(); 
+            setStatus("Prêt", "ready");
+            applyFilters();
         }
 
         function applyFilters() {
             if (!baseImageData) return;
 
-            const hOffset = parseFloat(sliders.hue.value) / 360;
-            const sOffset = parseFloat(sliders.sat.value) / 100;
-            const lOffset = parseFloat(sliders.bri.value) / 100;
-            const contrast = parseFloat(sliders.con.value);
-            
-            displays.hue.textContent = `${sliders.hue.value}°`;
-            displays.sat.textContent = `${sliders.sat.value > 0 ? '+' : ''}${sliders.sat.value}%`;
-            displays.bri.textContent = `${sliders.bri.value > 0 ? '+' : ''}${sliders.bri.value}%`;
-            displays.con.textContent = `${sliders.con.value > 0 ? '+' : ''}${sliders.con.value}%`;
+            const hRaw = parseFloat(sliders.hue.value);
+            const sRaw = parseFloat(sliders.sat.value);
+            const bRaw = parseFloat(sliders.bri.value);
+            const cRaw = parseFloat(sliders.con.value);
 
-            const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+            displays.hue.textContent = `${hRaw}°`;
+            displays.sat.textContent = `${sRaw > 0 ? '+' : ''}${sRaw}%`;
+            displays.bri.textContent = `${bRaw > 0 ? '+' : ''}${bRaw}%`;
+            displays.con.textContent = `${cRaw > 0 ? '+' : ''}${cRaw}%`;
+
+            // Aucun filtre actif : copie bit-à-bit exacte pour préserver les codes hex #RRGGBB exacts
+            if (hRaw === 0 && sRaw === 0 && bRaw === 0 && cRaw === 0) {
+                finalImageData = baseImageData;
+                if (!showingOriginal) {
+                    ctx.putImageData(finalImageData, 0, 0);
+                }
+                return;
+            }
+
+            const hOffset = hRaw / 360;
+            const sOffset = sRaw / 100;
+            const lOffset = bRaw / 100;
+            const factor = (259 * (cRaw + 255)) / (255 * (259 - cRaw));
 
             const newData = new ImageData(
                 new Uint8ClampedArray(baseImageData.data),
@@ -420,10 +843,9 @@
             const d = newData.data;
 
             for (let i = 0; i < d.length; i += 4) {
-                if (d[i+3] > 0) {
-                    let [h, s, l] = rgbToHsl(d[i], d[i+1], d[i+2]);
-                    
-                    // Appliquer les décalages manuels
+                if (d[i + 3] > 0) {
+                    let [h, s, l] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+
                     h = (h + hOffset) % 1;
                     if (h < 0) h += 1;
                     s = Math.max(0, Math.min(1, s + sOffset));
@@ -431,19 +853,46 @@
 
                     let [r, g, b] = hslToRgb(h, s, l);
 
-                    // Contraste
                     r = factor * (r - 128) + 128;
                     g = factor * (g - 128) + 128;
                     b = factor * (b - 128) + 128;
 
                     d[i] = Math.max(0, Math.min(255, r));
-                    d[i+1] = Math.max(0, Math.min(255, g));
-                    d[i+2] = Math.max(0, Math.min(255, b));
+                    d[i + 1] = Math.max(0, Math.min(255, g));
+                    d[i + 2] = Math.max(0, Math.min(255, b));
                 }
             }
 
-            ctx.putImageData(newData, 0, 0);
+            finalImageData = newData;
+            if (!showingOriginal) {
+                ctx.putImageData(finalImageData, 0, 0);
+            }
         }
+
+        // ============================================================
+        // Interactions UI
+        // ============================================================
+        els.modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentMode = btn.dataset.mode;
+                els.modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+                els.modeDesc.textContent = MODE_DESCRIPTIONS[currentMode];
+                // L'option "Adapter la plage" n'est pertinente que pour Palette exacte & Dégradé fluide
+                const disableNorm = currentMode === 'quantile';
+                els.optNormalize.disabled = disableNorm;
+                els.optNormalize.parentElement.classList.toggle('opacity-40', disableNorm);
+                processImages();
+            });
+        });
+
+        els.optNormalize.addEventListener('change', processImages);
+        els.optInvert.addEventListener('change', processImages);
+
+        els.btnEnableAll.addEventListener('click', () => {
+            extractedPalette.forEach(c => { c.enabled = true; });
+            renderPaletteUI();
+            processImages();
+        });
 
         Object.values(sliders).forEach(slider => {
             slider.addEventListener('input', applyFilters);
@@ -454,14 +903,48 @@
             sliders.sat.value = 0;
             sliders.bri.value = 0;
             sliders.con.value = 0;
-            applyFilters();
+            currentMode = 'palette';
+            els.modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === 'palette')));
+            els.modeDesc.textContent = MODE_DESCRIPTIONS.palette;
+            els.optNormalize.disabled = false;
+            els.optNormalize.checked = true;
+            els.optNormalize.parentElement.classList.remove('opacity-40');
+            els.optInvert.checked = false;
+            extractedPalette.forEach(c => { c.enabled = true; });
+            renderPaletteUI();
+            processImages();
+        });
+
+        // Comparaison Avant / Après
+        function showOriginalPreview(show) {
+            if (!armorSourceData || !finalImageData) return;
+            showingOriginal = show;
+            ctx.putImageData(show ? armorSourceData : finalImageData, 0, 0);
+            els.btnCompare.textContent = show ? "Original affiché" : "Voir l'original";
+            els.btnCompare.classList.toggle('bg-purple-600', show);
+            els.btnCompare.classList.toggle('border-purple-500', show);
+            els.btnCompare.classList.toggle('text-white', show);
+        }
+        els.btnCompare.addEventListener('pointerdown', () => showOriginalPreview(true));
+        window.addEventListener('pointerup', () => { if (showingOriginal) showOriginalPreview(false); });
+        els.btnCompare.addEventListener('pointercancel', () => { if (showingOriginal) showOriginalPreview(false); });
+        els.btnCompare.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); showOriginalPreview(true); }
+        });
+        els.btnCompare.addEventListener('keyup', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') { showOriginalPreview(false); }
         });
 
         els.btnDownload.addEventListener('click', () => {
-            if (!baseImageData) return;
+            if (!finalImageData) return;
+            // S'assurer qu'on exporte bien le résultat final même si "Voir l'original" était actif
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = finalImageData.width;
+            exportCanvas.height = finalImageData.height;
+            exportCanvas.getContext('2d').putImageData(finalImageData, 0, 0);
             const link = document.createElement('a');
             link.download = currentDownloadName();
-            link.href = els.canvas.toDataURL('image/png');
+            link.href = exportCanvas.toDataURL('image/png');
             link.click();
         });
     </script>
