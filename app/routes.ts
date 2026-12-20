@@ -31,6 +31,7 @@ export const ORES_PATH = '/ores';
 export const ARMOR_PATH = '/armor';
 export const SPRITES_PATH = '/sprites';
 export const EXPORT_PATH = '/export';
+export const MENUS_PATH = '/menus';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -139,11 +140,12 @@ export const ROUTES: readonly Route[] = [
     legacy: [],
   },
   {
-    path: '/menus',
+    path: MENUS_PATH,
     label: 'Menus',
     section: 'Contenu',
     purpose: 'Dessiner les menus en jeu et leurs icônes.',
     legacy: [],
+    built: true,
   },
   {
     path: EXPORT_PATH,

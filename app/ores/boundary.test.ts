@@ -51,9 +51,10 @@ describe('pathProblem', () => {
 });
 
 describe('editProblem', () => {
-  // A block list at the same indent as its key is valid YAML, but the line edit inserts new keys
-  // between the key and its items: the file no longer reads back.
-  const SAME_INDENT_LIST = 'gem:\n  host: oak_wood\n  worlds:\n  - world\n';
+  // An anchored block list at the same indent as its key ("worlds: &w" then "- world") is valid
+  // YAML, but the line edit inserts new keys between the key and its items: the file no longer
+  // reads back. (Without the anchor, the line index places such a list under its key.)
+  const SAME_INDENT_LIST = 'gem:\n  host: oak_wood\n  worlds: &w\n  - world\n';
 
   it('refuses an edit whose text would not read back to the intended values', () => {
     const raw = cloneRaw(rawOre(SAME_INDENT_LIST, 'gem')) as Record<string, unknown>;

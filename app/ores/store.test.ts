@@ -204,7 +204,7 @@ describe('OreStore: edits', () => {
 
   it('refuses a form edit whose text would not read back', () => {
     const store = newStore();
-    store.setText('gem:\n  host: oak_wood\n  worlds:\n  - world\n');
+    store.setText('gem:\n  host: oak_wood\n  worlds: &w\n  - world\n');
     const before = store.getState().doc.text;
     store.mutate((raw) => ({ ...raw, 'vein-size': 4 }));
     expect(store.getState().doc.text).toBe(before);
