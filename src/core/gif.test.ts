@@ -1,3 +1,4 @@
+import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { decodeGifFrame, GifError, parseGif, type GifLimits } from './gif';
@@ -172,6 +173,67 @@ describe('refusals', () => {
       expect(err).toBeInstanceOf(GifError);
       expect((err as GifError).kind).toBe('unreadable');
     }
+  });
+
+  it('ends on a first code after clear that is not a literal (was a self-referencing entry, an endless loop)', async () => {
+    // Regression: min code size 2, LZW bytes 52,52,86 = clear (4), then 6 (not a literal), then 6 again.
+    // The old decoder accepted the 6 as first code and wrote prefix[6] = 6, so the chain walk never ended.
+    const bytes = Uint8Array.from([
+      71, 73, 70, 56, 57, 122, 3, 0, 2, 0, 129, 210, 0, 255, 0, 0, 0, 255, 0, 0, 0, 136, 255, 255, 0, 33, 249, 4, 0, 4,
+      0, 0, 0, 44, 0, 0, 0, 0, 3, 0, 2, 0, 0, 2, 3, 52, 52, 86, 0, 70,
+    ]);
+    // The decode runs in a worker with a deadline, so the old code fails the test instead of freezing the
+    // suite. gif.ts is transpiled on the fly (no build step, and it uses parameter properties).
+    // The repo has no @types/node, so the two Node modules used here are typed by hand.
+    const nodeFs = 'node:fs', nodeWorkers = 'node:worker_threads';
+    const { readFileSync } = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (url: URL, enc: 'utf8') => string };
+    const { Worker } = (await import(/* @vite-ignore */ nodeWorkers)) as {
+      Worker: new (code: string, opts: { eval: true; workerData: unknown }) => {
+        once: (ev: 'message' | 'error', fn: (v: never) => void) => void;
+        terminate: () => Promise<number>;
+      };
+    };
+    const js = ts.transpileModule(readFileSync(new URL('./gif.ts', import.meta.url), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const script = `
+      const { parentPort, workerData } = require('node:worker_threads');
+      const m = { exports: {} };
+      new Function('module', 'exports', workerData.js)(m, m.exports);
+      const gif = m.exports.parseGif(workerData.bytes, workerData.limits);
+      const f = m.exports.decodeGifFrame(gif, 0);
+      parentPort.postMessage({ width: f.width, height: f.height, patch: Array.from(f.patch) });
+    `;
+    const worker = new Worker(script, { eval: true, workerData: { js, bytes, limits: { maxSide: 64, maxFrames: 8, maxPixels: 4096 } } });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        new Promise<{ width: number; height: number; patch: number[] }>((resolve, reject) => {
+          worker.once('message', resolve);
+          worker.once('error', reject);
+        }),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new Error('decode did not end in 5 s')); }, 5000); }),
+      ]);
+      // The decode ends. The non-literal first code gives an undefined pixel (alpha 0, as in the tests
+      // above); its entry now points at literal 0 instead of itself.
+      expect(result.width).toBe(3);
+      expect(result.height).toBe(2);
+      expect(result.patch).toEqual([0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 136, 255, 255, 255, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]);
+    } finally {
+      clearTimeout(timer);
+      await worker.terminate();
+    }
+  });
+
+  it('keeps the old output for a first code equal to the next free slot that is followed by valid codes', () => {
+    // Same 3x2 frame as the hang reproducer, LZW bytes 116,174,0 = clear, 6 (undefined pixel, becomes the
+    // old code), 1, 7 (the slot just filled), end. The old page and decoder gave index 1 at pixels 2-3.
+    const bytes = Uint8Array.from([
+      71, 73, 70, 56, 57, 122, 3, 0, 2, 0, 129, 210, 0, 255, 0, 0, 0, 255, 0, 0, 0, 136, 255, 255, 0, 33, 249, 4, 0, 4,
+      0, 0, 0, 44, 0, 0, 0, 0, 3, 0, 2, 0, 0, 2, 3, 116, 174, 0, 0, 70,
+    ]);
+    const [f] = decodeAll(bytes, { maxSide: 64, maxFrames: 8, maxPixels: 4096 });
+    expect(Array.from(f?.patch ?? [])).toEqual([0, 0, 0, 0, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]);
   });
 
   it('never throws anything but GifError on random bytes, and always ends', async () => {
