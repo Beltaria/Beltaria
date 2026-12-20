@@ -204,11 +204,43 @@ describe('lecture YAML et index des lignes', () => {
     else { expect(plain(a.data)).toEqual(plain(b.data)); expect(plain(a.root)).toEqual(plain(b.root)); }
   };
   const nodeView = (n: any) => ({ path: n.path.map(String), line: n.line, indent: n.indent, seqItem: n.seqItem === true, colon: n.colon, vs: n.vs, ve: n.ve, inline: n.inline, end: n.end });
+  /**
+   * Intended divergence from the oracle: a `-` item written at its parent key's own indent
+   * ("a:" then "- x") stays under that key, as YAML reads it; the legacy page made it a root item.
+   * True when some item line has, above it, a key at the same indent whose value is not on its
+   * line, with only deeper lines or same-indent items in between. Found from the text and the
+   * oracle's nodes, never from the port's own index.
+   */
+  const flatItem = (t: string): boolean => {
+    const lines = t.split(/\r?\n/);
+    const keyLines = new Map<number, any>((L.indexLines(t).nodes as any[]).filter((n) => n.seqItem !== true).map((n) => [n.line, n]));
+    const significant = (raw: string) => !/^\s*(#.*)?$/.test(raw) && !/^(---|\.\.\.)\s*$/.test(raw);
+    const indentOf = (raw: string) => (/^ */.exec(raw)?.[0] ?? '').length;
+    const isItem = (raw: string) => /^-(\s|$)/.test(raw.slice(indentOf(raw)));
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i] ?? '';
+      if (!significant(raw) || !isItem(raw)) continue;
+      const d = indentOf(raw);
+      for (let j = i - 1; j >= 0; j--) {
+        const above = lines[j] ?? '';
+        if (!significant(above)) continue;
+        const e = indentOf(above);
+        if (e > d || (e === d && isItem(above))) continue;
+        if (e === d) {
+          const key = keyLines.get(j);
+          if (key && !key.inline) return true;
+        }
+        break;
+      }
+    }
+    return false;
+  };
   const sameIndex = (t: string) => {
     const a = indexLines(t);
     const b = L.indexLines(t);
     expect(a.nl).toBe(b.nl);
     expect(a.lines).toEqual(b.lines);
+    if (flatItem(t)) return;
     expect(a.nodes.map(nodeView)).toEqual(b.nodes.map(nodeView));
     expect(duplicateKeys(a)).toEqual(L.duplicateKeys(b));
     for (const n of b.nodes) {
@@ -220,6 +252,26 @@ describe('lecture YAML et index des lignes', () => {
   it('cas de la spec', () => {
     for (const [, yaml] of CASES) { sameLoad(yaml); sameIndex(yaml); }
     sameIndex(COMMENTED);
+  });
+  it('liste au ras de sa clé : écart voulu avec la page historique, la liste reste sous sa clé', () => {
+    const paths = (t: string) => indexLines(t).nodes.map((n) => n.path.map(String));
+    for (const t of ['a:\n- x\n', 'a:\r\n-', 'a:\n- x\n- y\nb: 1\n', 'r:\n  w:\n  - x\n  t: 1\n']) {
+      expect(flatItem(t)).toBe(true);
+      sameIndex(t);
+    }
+    expect(paths('a:\n- x\n')).toEqual([['a'], ['a', '0']]);
+    expect(L.indexLines('a:\n- x\n').nodes.map((n: any) => n.path.map(String))).toEqual([['a'], ['0']]);
+    expect(paths('a:\r\n-')).toEqual([['a'], ['a', '0']]);
+    expect(paths('a:\n- x\n- y\nb: 1\n')).toEqual([['a'], ['a', '0'], ['a', '1'], ['b']]);
+    expect(paths('r:\n  w:\n  - x\n  t: 1\n')).toEqual([['r'], ['r', 'w'], ['r', 'w', '0'], ['r', 't']]);
+    expect(indexLines('a:\n- x\n- y\nb: 1\n').nodes[0]?.end).toBe(2);
+    expect(lineOf('r:\n  w:\n  - x\n  t: 1\n', 'r.t')).toBe(4);
+    expect(lineOf('a:\r\n-', 'a.0')).toBe(1);
+    // Not the divergent shape: an inline value, a deeper list, a root list, a line in between.
+    for (const t of ['a: 1\n- x\n', 'a:\n  - x\n', '- x\n- y\n', 'a:\nb\n- x\n']) {
+      expect(flatItem(t)).toBe(false);
+      sameIndex(t);
+    }
   });
   it('textes générés', async () => {
     await fc.assert(fc.property(fc.oneof(oresFile.map(oresText), yamlish), (t) => { sameLoad(t); sameIndex(t); }), RUNS);

@@ -141,6 +141,21 @@ describe('lignes et éditions', () => {
     expect(() => setOre('base: &b\n  host: smooth_stone\nx_ore:\n  <<: *b\n', 'x_ore', { host: 'oak_wood', '<<': 1 })).toThrow(EditError);
   });
 
+  it('listes au ras de la clé ou indentées : même édition, même relecture', () => {
+    const flat = 'ruby_ore:\n  host: smooth_stone\n  worlds:\n  - world\n  - nether\n  tool: IRON_PICKAXE\nopal_ore:\n  host: oak_wood\n  worlds:\n  - world\n';
+    const indented = flat.replace(/\n {2}- /g, '\n    - ');
+    for (const text of [flat, indented]) {
+      const out = setOre(text, 'ruby_ore', { host: 'smooth_stone', worlds: ['world'], tool: 'GOLDEN_PICKAXE' });
+      const l = load(out);
+      expect(l.kind === 'ok' && l.data).toEqual({ ruby_ore: { host: 'smooth_stone', worlds: ['world'], tool: 'GOLDEN_PICKAXE' }, opal_ore: { host: 'oak_wood', worlds: ['world'] } });
+      expect(lineOf(out, 'ruby_ore.tool')).toBe(4);
+      // An unchanged list keeps its lines and its style.
+      expect(setOre(text, 'ruby_ore', { host: 'stone', worlds: ['world', 'nether'], tool: 'IRON_PICKAXE' })).toBe(text.replace('host: smooth_stone', 'host: stone'));
+    }
+    expect(lineOf(flat, 'ruby_ore.tool')).toBe(6);
+    expect(lineOf(flat, 'opal_ore.worlds')).toBe(9);
+  });
+
   it('appendOre sur un fichier absent, et fin de ligne CRLF conservée', () => {
     expect(appendOre(null, 'a', { host: 'oak_wood' })).toBe('a:\n  host: oak_wood\n');
     expect(appendOre('x:\r\n  host: smooth_stone\r\n', 'a', { host: 'oak_wood' })).toBe('x:\r\n  host: smooth_stone\r\n\r\na:\r\n  host: oak_wood\r\n');

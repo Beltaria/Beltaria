@@ -1,5 +1,6 @@
 // Line index of ores.yml: YAML path -> line, for "ores.yml:12" pointers and for text edits that
-// keep comments and layout. A line scanner, not a parser: block mappings and block lists only.
+// keep comments and layout. A line scanner, not a parser: block mappings and block lists only, a
+// list indented under its key or written at the key's own indent.
 
 export type PathPart = string | number;
 
@@ -97,11 +98,19 @@ export function indexLines(text: string): LineIndex {
     const raw = lines[i] ?? '';
     if (/^\s*(#.*)?$/.test(raw) || /^(---|\.\.\.)\s*$/.test(raw)) continue;
     const indent = (/^ */.exec(raw)?.[0] ?? '').length;
-    while (stack.length && (stack[stack.length - 1]?.indent ?? -1) >= indent) stack.pop();
+    const rest = raw.slice(indent);
+    const item = /^-(\s|$)/.test(rest);
+    // A list may sit at its key's own indent ("key:" then "- x" under the "k"): such an item belongs
+    // to the nearest key at that indent whose value is not on its line, never to an item before it.
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      if (!top || top.indent < indent) break;
+      if (item && top.indent === indent && !top.seqItem && !top.inline) break;
+      stack.pop();
+    }
     for (const s of stack) s.end = i;
     const parent = stack[stack.length - 1] ?? null;
-    const rest = raw.slice(indent);
-    if (/^-(\s|$)/.test(rest)) {
+    if (item) {
       if (parent) parent.seq = (parent.seq ?? 0) + 1;
       const n: MutableNode = { path: (parent ? parent.path : []).concat([parent ? (parent.seq ?? 0) - 1 : 0]), line: i, indent, seqItem: true, end: i, vs: indent + 1, ve: raw.length };
       nodes.push(n);

@@ -21,6 +21,8 @@ import { GlyphProvider } from './glyphs/GlyphContext';
 import { GlyphStore } from './glyphs/store';
 import { ItemProvider } from './items/ItemContext';
 import { ItemStore } from './items/store';
+import { MenuProvider } from './menus/MenuContext';
+import { MenuStore } from './menus/store';
 import { OreProvider } from './ores/OreContext';
 import { OreStore } from './ores/store';
 import { ArmorProvider } from './armor/ArmorContext';
@@ -100,6 +102,10 @@ const palette = new PaletteStore({
   save: (bytes, name, type) => { download(bytes, name, type); },
 });
 
+// The one app-level store of the Menus screen, handed down by <MenuProvider>; it follows the pack the same way.
+const menus = new MenuStore();
+session.subscribe((state) => { menus.followPack(state.status === 'open' ? state.source : null); });
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
@@ -109,7 +115,9 @@ render(
             <ArmorProvider store={armor}>
               <SpritesProvider store={sprites}>
                 <PaletteProvider store={palette}>
-                  <App />
+                  <MenuProvider store={menus}>
+                    <App />
+                  </MenuProvider>
                 </PaletteProvider>
               </SpritesProvider>
             </ArmorProvider>

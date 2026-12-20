@@ -561,14 +561,31 @@ test.describe('ores: checks at the screen boundary', () => {
   test('an edit whose text would not read back is refused, the text unchanged', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
     await open(page);
-    // A block list at the key's own indentation: writing the key inline would leave "- STONE" orphaned.
-    const text = 'gem:\n  host: oak_wood\n  replace:\n  - STONE\n';
+    // An anchored block list at the key's own indentation: the anchor sits on the key's line, so the
+    // line index does not place the list under the key, and writing it inline would leave "- STONE"
+    // orphaned.
+    const text = 'gem:\n  host: oak_wood\n  replace: &r\n  - STONE\n';
     await page.setInputFiles('#ores-pick-yml', ymlFile('ores.yml', text));
     await expect(status(page)).toContainText('Accepté');
     await commit(page, '#ores-f-replace', 'GRAVEL');
     await expect(page.locator('#ores-msgs')).toContainText('Modification refusée : le texte produit ne se relirait pas avec les mêmes valeurs');
     await expect(page.locator('#ores-diff')).toHaveText('inchangé');
     expect((await download(page)).bytes.toString('utf8')).toBe(text);
+    await expectClean(page, problems);
+  });
+
+  test('a block list at its key’s own indentation is edited like an indented one', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL);
+    await open(page);
+    const text = 'gem:\n  host: oak_wood\n  replace:\n  - STONE\n  vein-size: 4\n';
+    await page.setInputFiles('#ores-pick-yml', ymlFile('ores.yml', text));
+    await expect(status(page)).toContainText('Accepté');
+    await commit(page, '#ores-f-replace', 'GRAVEL');
+    await expect(page.locator('#ores-msgs')).not.toContainText('Modification refusée');
+    const out = (await download(page)).bytes.toString('utf8');
+    expect(out).toContain('GRAVEL');
+    expect(out).not.toContain('STONE');
+    expect(out.endsWith('  vein-size: 4\n')).toBe(true);
     await expectClean(page, problems);
   });
 
