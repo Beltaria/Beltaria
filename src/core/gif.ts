@@ -265,6 +265,8 @@ function lzw(minCodeSize: number, data: Uint8Array, pixelCount: number): Int16Ar
         continue;
       }
       if (oldCode === -1) {
+        // The library accepts any first code up to `available` (clear + 2, a slot never filled, whose
+        // pixel is undefined): kept as is, for parity.
         stack[top++] = suffix[code] as number;
         oldCode = code;
         first = code;
@@ -282,7 +284,13 @@ function lzw(minCodeSize: number, data: Uint8Array, pixelCount: number): Int16Ar
       first = (suffix[code] as number) & 0xff;
       stack[top++] = first;
       if (available < MAX_STACK) {
-        prefix[available] = oldCode;
+        // oldCode equals `available` only when the first code after a clear was `available`: the entry
+        // would point at itself and the chain walk above would never end. Point it at literal 0 instead.
+        // Finiteness: every other entry gets prefix = oldCode < available (a literal or an older entry),
+        // so prefixes strictly decrease along a chain down to a literal. A walk is thus at most
+        // `available` < MAX_STACK steps, and with the 2 extra pushes the stack (MAX_STACK + 1) never
+        // overflows.
+        prefix[available] = oldCode === available ? 0 : oldCode;
         suffix[available] = first;
         available++;
         if ((available & codeMask) === 0 && available < MAX_STACK) {
