@@ -31,11 +31,17 @@ import { identityT, VANILLA, vanillaDisplay, vanillaKind } from './vanilla';
 const L = legacyItems();
 const RUNS = { numRuns: 200 };
 
-/** Legacy text minus the private source names the port leaves out. */
+/** A private source name, with what the legacy text adds after it (`= value`, `, `). */
+const SOURCE_NAME = /\b[A-Z][a-z]+[A-Z][A-Za-z]*\.[A-Z][A-Z_/]*(?: = [^,)]*)?(?:, )?/.source;
+
+/**
+ * Legacy text minus the private source names the port leaves out. A name alone in its parentheses goes
+ * with them, in the same match: a bare " ()" elsewhere is user data (an id) and must stay.
+ */
 function scrub(text: string): string {
   return text
-    .replace(/\b[A-Z][a-z]+[A-Z][A-Za-z]*\.[A-Z][A-Z_/]*(?: = [^,)]*)?(?:, )?/g, '')
-    .replace(/ \(\)/g, '')
+    .replace(new RegExp(` \\(${SOURCE_NAME}\\)`, 'g'), '')
+    .replace(new RegExp(SOURCE_NAME, 'g'), '')
     .replace(/ par [A-Z]\w+\.\w+/g, '');
 }
 
@@ -490,6 +496,9 @@ describe('ores (browser-test inputs and generated)', () => {
     const whole = { ores: { smooth_stone: {}, mithril_ore: {}, oak_wood: [] } };
     same(() => orePackProblems(whole, null), () => L.orePackProblems(whole, null));
     same(() => orePackProblems(whole, 'mithril_ore'), () => L.orePackProblems(whole, 'mithril_ore'));
+    // An id holding " ()" is user data: the comparison must keep it on both sides (fast-check found " ()").
+    const parens = { ores: { ' ()': {} } };
+    same(() => orePackProblems(parens, null), () => L.orePackProblems(parens, null));
     for (const h of ORE_HOSTS) same(() => oreItemModel(h), () => L.oreItemModel(h));
   });
   it('generated: oreHost, readOreFits, orePackProblems, buildOreEntry', async () => {
