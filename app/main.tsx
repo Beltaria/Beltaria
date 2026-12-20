@@ -11,6 +11,8 @@ import { PackProvider } from './pack/PackContext';
 import { decodeImage, pauseForPaint } from './glyphs/decode';
 import { GlyphProvider } from './glyphs/GlyphContext';
 import { GlyphStore } from './glyphs/store';
+import { OreProvider } from './ores/OreContext';
+import { OreStore } from './ores/store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -30,10 +32,17 @@ const glyphs = new GlyphStore({ decode: decodeImage, pause: pauseForPaint });
 // Another folder opened, or the folder closed, from any screen: the icons of the previous one go at once.
 session.subscribe((state) => { glyphs.followPack(state.status === 'open' ? state.source : null); });
 
+// The one app-level store of the ores.yml being edited, handed down by <OreProvider>; it follows the
+// opened folder the same way.
+const ores = new OreStore({ decode: decodeImage, pause: pauseForPaint });
+session.subscribe((state) => { ores.followPack(state.status === 'open' ? state.source : null); });
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
-      <App />
+      <OreProvider store={ores}>
+        <App />
+      </OreProvider>
     </GlyphProvider>
   </PackProvider>,
   root,
