@@ -143,6 +143,11 @@ test.describe('app shell', () => {
         await expect(page.locator('main')).not.toContainText('pas encore construit');
         await expect(page.locator('#glyphs-panel-icons a[data-legacy]')).toHaveAttribute('href', '../glyph-checker.html');
         await expect(page.locator('#glyphs-panel-ranks a[data-legacy]')).toHaveAttribute('href', '../rank-generator.html');
+      } else if (hash === '#/ores') {
+        // Built screen: it names the old page it replaces and links it, still available.
+        await expect(page.locator('main')).toContainText('Cet écran remplace peu à peu l’ancienne page Éditeur de minerais, toujours disponible.');
+        await expect(page.locator('main a[data-legacy][href="../ores-editor.html"]')).toHaveText('Éditeur de minerais');
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
       } else {
         await expect(page.locator('main')).toContainText('pas encore construit');
       }
