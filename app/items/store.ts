@@ -19,7 +19,9 @@
 // - The automatic read runs once per source: the screen calls loadPack(open source) on every mount and
 //   pack-session change; only a source this store does not hold yet is read, so leaving the screen and
 //   coming back never re-reads and never loses edits (the store outlives the screen). A later read of
-//   the same source is the explicit "Relire le dossier" button (`again`).
+//   the same source is the explicit "Relire le dossier" button (`again`). Opening a folder again, even
+//   the same one after a drop, is no remount: the pack session writes 'indexing' before 'open', so
+//   followPack(null) forgets the source first and the screen's next loadPack reads it.
 // - closePack (and followPack with another source or none) forgets the source; when the state came from
 //   that folder (`origin` = 'pack') everything read from it goes at once, and a running read is
 //   cancelled. Picked files and the view settings are not the folder's and stay.

@@ -4,6 +4,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createMemorySource } from '../../src/pack/memory-source';
+import { PackSession } from '../../src/pack/session';
 import type { PackSource } from '../../src/pack/source';
 import { WING_MODEL } from '../../src/rules/testing/item-fixtures';
 import { idProblem } from './boundary';
@@ -285,6 +286,58 @@ describe('ItemStore loads', () => {
     expect(labelOf(store.getState())).toBe('P');
   });
 
+  it('a remount after a drop that cancelled the folder\'s read keeps the drop (same calls as the old counterexample)', async () => {
+    // fast-check seed -1924413088, path 99:2:0:4:7:7:8:13: [open F2 slow, drop P0, open F2 slow], where the
+    // second "open" reached the store as loadPack(same source) only, which is what a remount sends.
+    // The drop cancels the first read at its listing step, before pack.json is read: the gate never holds it.
+    const store = new ItemStore({ decode });
+    const gate = deferred();
+    const src = folder('F2s', gate.promise);
+    store.followPack(src);
+    const first = store.loadPack(src);
+    expect(await store.loadFiles(picked('P0'))).toBe('done');
+    expect(await store.loadPack(src)).toBe('done');
+    gate.resolve();
+    expect(await first).toBe('superseded');
+    await settle();
+    expect(labelOf(store.getState())).toBe('P0');
+    expect(store.getState().packRead).toBeNull();
+  });
+
+  it('opening the same folder again after a drop shows the folder (wired as main.tsx and the screen do)', async () => {
+    // The pack session writes 'indexing' before 'open' on every open, so followPack(null) always runs
+    // between two opens, even of the same source object: the store forgets it and the screen's loadPack reads.
+    const store = new ItemStore({ decode });
+    const session = new PackSession({ status: 'restoring' }, { pause: () => Promise.resolve() });
+    session.subscribe((state) => { store.followPack(state.status === 'open' ? state.source : null); });
+    const seen: string[] = [];
+    store.subscribe((s) => { if (s.packRead?.status === 'done') seen.push(String(labelOf(s))); });
+    let gate: Promise<void> | undefined;
+    // Like folder(), but the pack.json read waits on whatever gate is set when it starts.
+    const src = createMemorySource('F2', [
+      { path: 'pack-src/pack.json', read: async () => { await gate; return enc(packJson('F2')); } },
+      { path: 'pack-src/wings/test_wings/model.json', read: () => Promise.resolve(enc(JSON.stringify(WING_MODEL))) },
+      { path: 'pack-src/wings/test_wings/texture.png', read: () => Promise.resolve(enc('16,16,1')) },
+    ]);
+    expect(await session.open(session.begin(), src, 'folder')).toBe('open');
+    const held = deferred();
+    gate = held.promise;
+    // The screen's effect. The drop just below cancels this read at its listing step, before pack.json
+    // is read, so the gate never holds it: the test covers a read cancelled by a drop, not one in flight.
+    const first = store.loadPack(src);
+    expect(await store.loadFiles(picked('P0'))).toBe('done');
+    expect(labelOf(store.getState())).toBe('P0');
+    gate = undefined;
+    expect(await session.open(session.begin(), src, 'folder')).toBe('open'); // the user opens the folder again
+    expect(await store.loadPack(src)).toBe('done'); // the screen's effect on the new pack state
+    held.resolve();
+    expect(await first).toBe('superseded');
+    await settle();
+    expect(labelOf(store.getState())).toBe('F2');
+    expect(store.getState().packRead).toEqual({ name: 'F2', status: 'done' });
+    expect(seen).toEqual(['F2']);
+  });
+
   it('switching folders drops the old folder data at once', async () => {
     const store = new ItemStore({ decode });
     const a = folder('A');
@@ -403,12 +456,17 @@ describe('ItemStore under random action orders', () => {
             src = folder(name, d?.promise);
             sources.set(name, src);
           }
-          if (src !== open) { open = src; const follow = src; loadStep(() => { store.followPack(follow); }); }
-          if (labelOf(store.getState()) !== name || store.getState().origin !== 'pack' || expectedPack !== name) {
-            if (expectedPack !== name) edit = null;
-            expected = name;
-            expectedPack = name;
-          }
+          // As the pack session does on every open (src/pack/session.ts open()): it writes 'indexing'
+          // (main.tsx: followPack(null)) before 'open' with the source, even when the same folder is
+          // opened again; then the screen's effect calls loadPack. So an open always reads the folder.
+          // A loadPack of the open source with no session passage is a remount, modelled by 'remount'.
+          open = src;
+          const follow = src;
+          loadStep(() => { store.followPack(null); });
+          loadStep(() => { store.followPack(follow); });
+          edit = null;
+          expected = name;
+          expectedPack = name;
           const next = src;
           loadStep(() => store.loadPack(next));
         } else if (a.kind === 'reread') {
