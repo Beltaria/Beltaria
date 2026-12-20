@@ -180,7 +180,8 @@ async function openPack(page, root, files) {
   await page.evaluate((r) => { localStorage.setItem('pick', r); }, root);
   const panel = page.getByRole('region', { name: 'Dossier du pack' });
   await panel.getByRole('button', { name: 'Ouvrir le dossier BeltariaContent' }).click();
-  await expect(panel).toContainText('Dossier ouvert : ' + root);
+  // Scanning a 600-folder pack was at 384/600 after the default 5 s under the full suite's load.
+  await expect(panel).toContainText('Dossier ouvert : ' + root, { timeout: 30_000 });
   await page.goto(SCREEN, { waitUntil: 'load' });
   await expect(page.locator('main h1')).toHaveText('Icônes et grades');
 }
@@ -394,6 +395,7 @@ test.describe('icons: opened pack folder', () => {
   // the panel says the read was cancelled and offers to read it again; closing the folder takes away
   // everything added on top of it, the dropped file included.
   test('a file dropped while another folder is read never shows the previous folder under its name; closing leaves nothing', async ({ page, baseURL }) => {
+    test.setTimeout(90_000); // 600 folders: writing and scanning them alone took ~20 s under the full suite.
     const problems = watch(page, baseURL);
     // At every change of the page, notes whether a card of folder A is on screen while the panel names folder B.
     await page.addInitScript(() => {
@@ -425,7 +427,7 @@ test.describe('icons: opened pack folder', () => {
     await page.evaluate(() => { localStorage.setItem('pick', 'PackB'); });
     const panel = page.getByRole('region', { name: 'Dossier du pack' });
     await panel.getByRole('button', { name: 'Changer de dossier' }).click();
-    await expect(panel).toContainText('Dossier ouvert : PackB');
+    await expect(panel).toContainText('Dossier ouvert : PackB', { timeout: 30_000 });
     await go('#/glyphs', 'Icônes et grades');
     await expect(page.getByRole('progressbar', { name: 'Images lues' })).toBeVisible();
     // Read once, not retried: a retry would wait until B's read lands and hide the bug.
@@ -459,6 +461,7 @@ test.describe('icons: opened pack folder', () => {
   // Design: the opened folder is read automatically once; coming back from another screen never reads it
   // again on its own (only "Relire le dossier" does), so nothing the user added is lost on the way.
   test('coming back from another screen after a drop cancelled the folder read keeps the drop and reads nothing', async ({ page, baseURL }) => {
+    test.setTimeout(90_000); // 600 folders: writing and scanning them alone took ~20 s under the full suite.
     const problems = watch(page, baseURL);
     const many = [{ path: 'pack-src/pack.json', data: Buffer.from('{ "description": "d" }') }];
     for (let i = 0; i < 600; i++) many.push({ path: `pack-src/glyphs/b${i}/texture.png`, data: solid(16, 16) });
