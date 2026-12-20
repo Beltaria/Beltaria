@@ -16,10 +16,6 @@
       { href: 'armor_layer_preview.html', name: "Aperçu d'armure 3D", hint: 'Couches 1.8, HD, enchantement' },
       { href: 'item-3d-maker.html', name: "Items 3D & réglage d'entrée", hint: 'Relief, animations, pack.json' },
     ] },
-    { title: 'Icônes du texte', tools: [
-      { href: 'rank-generator.html', name: 'Générateur de grades', hint: 'Badges de grade et de niveau' },
-      { href: 'glyph-checker.html', name: "Vérificateur d'icônes", hint: 'Comme BeltariaContent les assemble' },
-    ] },
     { title: 'Configuration BeltariaContent', tools: [
       { href: 'ores-editor.html', name: 'Minerais', hint: 'ores.yml : hôtes, butin, génération' },
     ] },

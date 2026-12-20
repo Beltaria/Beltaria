@@ -187,7 +187,7 @@ describe('OreStore: loads', () => {
   it('the pack.json error drops private references', async () => {
     const store = newStore();
     await store.loadFiles([offered('pack/pack.json', '{ nope')]);
-    expect(store.getState().pack.packError).toMatch(/^pack\/pack\.json : JSON invalide \(.+\) ; BC refuserait tout le pack\.$/);
+    expect(store.getState().pack.packError).toMatch(/^pack\/pack\.json : JSON invalide \(.+\) ; BeltariaContent refuserait tout le pack\.$/);
   });
 });
 

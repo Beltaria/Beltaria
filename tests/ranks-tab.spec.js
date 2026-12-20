@@ -9,7 +9,10 @@ const fs = require('fs');
 const zlib = require('zlib');
 
 const SCREEN = '/next/#/glyphs';
+// The old page left the site; the oracle is its frozen copy, served at its former URL so its relative
+// links (studio.css, studio-nav.js) resolve as before.
 const LEGACY = '/rank-generator.html';
+const LEGACY_COPY = require('path').join(__dirname, '..', 'src', 'rules', 'testing', 'reference', 'rank-generator.html');
 const PIECES = ['left', ...'0123456789'.split(''), 'right'];
 
 /* ---------- node-side PNG and ZIP readers (independent of both pages) ---------- */
@@ -369,6 +372,7 @@ test.describe('downloads match the old page', () => {
     test(`same file name, entries and pixels: ${label}`, async ({ page, baseURL }) => {
       // The old page loads web fonts from outside: it runs in its own tab, unwatched.
       const legacy = await page.context().newPage();
+      await legacy.route(`**${LEGACY}`, (route) => route.fulfill({ path: LEGACY_COPY, contentType: 'text/html; charset=utf-8' }));
       await legacy.goto(LEGACY, { waitUntil: 'load' });
       await legacy.waitForFunction(() => window.RankGen);
       await apply(legacy, settings, 1);
@@ -417,6 +421,17 @@ test.describe('send to the Icônes tab', () => {
     await page.getByRole('tab', { name: 'Icônes' }).click();
     await expect(page.locator('[data-testid="icon"]')).toHaveCount(13);
     for (const p of PIECES) await expect(page.locator(`[data-testid="icon"][data-id="or_${p}"]`)).toBeVisible();
+    await expectClean(page, problems);
+  });
+
+  test('the send line goes as soon as the form changes: it never describes another badge', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL);
+    await open(page);
+    await page.fill('#rank-text', 'Vip');
+    await page.getByRole('button', { name: 'Envoyer dans l’onglet Icônes' }).click();
+    await expect(page.locator('#rank-status')).toHaveText('Grades : 1 icône(s)');
+    await page.fill('#rank-text', 'Mvp');
+    await expect(page.locator('#rank-status')).toHaveCount(0);
     await expectClean(page, problems);
   });
 

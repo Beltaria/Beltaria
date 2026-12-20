@@ -1,14 +1,17 @@
 // The "Grades" tab: the rank badge generator on the pure rules of src/rules/ranks. One immutable form
 // (app/ranks/form.ts) drives the view (rules output + facts), the two canvas previews, the downloads
 // (same names and pixels as the old page) and the send to the Icônes tab, which goes through the shared
-// glyph store's loadFiles(): the tab keeps no copy of the icons.
+// glyph store's sendFiles() (it never cancels a running pack read): the tab keeps no copy of the icons.
+// The status line follows app/ranks/send.ts: a stale send never overwrites a newer one, an edit clears it.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { download } from '../../shared/download';
 import { useGlyphs } from '../../glyphs/GlyphContext';
 import type { StatusLine } from '../../glyphs/store';
 import { drawGame, drawZoom } from '../../ranks/draw';
-import { applyEdit, INITIAL_FORM, type FormEdit, type RankForm } from '../../ranks/form';
+import { applyEdit, type FormEdit, type RankForm } from '../../ranks/form';
+import { useRanks } from '../../ranks/RankContext';
 import { downloadOf, sendPlan } from '../../ranks/output';
+import { sendBadge, SendStatus } from '../../ranks/send';
 import { viewOf } from '../../ranks/view';
 import { levelLines, rankLines, type FactLine } from '../../ranks/wording';
 import styles from './Glyphs.module.css';
@@ -19,16 +22,22 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
 
 export function RanksPanel({ onShowIcons }: { readonly onShowIcons: () => void }) {
   const { store } = useGlyphs();
-  const [form, setForm] = useState<RankForm>(INITIAL_FORM);
+  // The form lives at app level (app/ranks/form-store.ts): kept across screens, read by the Export screen.
+  const { form, store: forms } = useRanks();
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<StatusLine | null>(null);
   const view = useMemo(() => viewOf(form), [form]);
   const lines = view.kind === 'rank' ? rankLines(view.facts, view.dotsProblem) : levelLines(view.facts);
 
+  // One tracker per mounted panel: newest send wins, an edit clears the line (app/ranks/send.ts).
+  const status = useMemo(() => new SendStatus(setSent), []);
+
   const onEdit = (edit: FormEdit): void => {
     try {
-      setForm(applyEdit(form, edit));
+      // From the store's form, not this render's: two edits before a re-render both apply.
+      forms.set(applyEdit(forms.getForm(), edit));
       setError(null);
+      status.edit();
     } catch (e) {
       setError('Réglage refusé : ' + message(e));
     }
@@ -43,27 +52,11 @@ export function RanksPanel({ onShowIcons }: { readonly onShowIcons: () => void }
     }
   };
 
-  const onSend = async (): Promise<void> => {
-    const plan = sendPlan(view);
-    if ('problem' in plan) {
-      setSent({ text: plan.problem, tone: 'error' });
-      return;
-    }
-    const outcome = await store.loadFiles(plan.files, 'auto', 'Grades');
-    if (outcome === 'superseded') {
-      setSent({ text: 'Envoi remplacé par un chargement plus récent : ces pièces ne sont pas dans l’onglet Icônes.', tone: 'warn' });
-      return;
-    }
-    setSent(store.getState().status ?? { text: 'Grades : envoi terminé.', tone: 'ok' });
-  };
+  const onSend = (): Promise<void> => sendBadge(sendPlan(view), store, status);
 
   const id = view.kind === 'rank' ? view.facts.id : view.style;
   return (
     <>
-      <p class={styles.muted}>
-        Cet onglet remplace peu à peu l’ancienne page{' '}
-        <a href="../rank-generator.html" data-legacy>Générateur de grades</a>, toujours disponible.
-      </p>
       {error !== null && <p role="alert" class={styles.status} data-tone="error">{error}</p>}
       <div class={styles.columns}>
         <div class={styles.column}>

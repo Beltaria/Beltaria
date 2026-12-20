@@ -18,6 +18,8 @@ export interface Route {
   /** What the screen will let you do, in one phrase. */
   readonly purpose: string;
   readonly legacy: readonly LegacyTool[];
+  /** The screen is built. Without legacy pages left, the Atelier shows it ready rather than upcoming. */
+  readonly built?: true;
 }
 
 const legacy = (label: string, page: string): LegacyTool => ({ label, href: `../${page}` });
@@ -28,6 +30,7 @@ export const ITEMS_PATH = '/items';
 export const ORES_PATH = '/ores';
 export const ARMOR_PATH = '/armor';
 export const SPRITES_PATH = '/sprites';
+export const EXPORT_PATH = '/export';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -42,6 +45,7 @@ export const ROUTES: readonly Route[] = [
     label: 'Sprites et animations',
     section: 'Créer',
     purpose: 'Dessiner au pixel, animer image par image, importer un GIF et recolorer.',
+    built: true,
     legacy: [
       legacy('AnimForge', 'animforge.html'),
       legacy('GIF vers spritesheet', 'gif_to_spritesheet.html'),
@@ -62,6 +66,7 @@ export const ROUTES: readonly Route[] = [
     label: "Sets d'armure",
     section: 'Contenu',
     purpose: 'Voir les calques portés sur un mannequin et recolorer un set depuis un lingot.',
+    built: true,
     legacy: [
       legacy('Aperçu d’armure 3D', 'armor_layer_preview.html'),
       legacy('Fusion armure et lingot', 'armor_and_ingot_fusion.html'),
@@ -106,6 +111,7 @@ export const ROUTES: readonly Route[] = [
     section: 'Contenu',
     purpose: 'Régler les faces, la lueur, le butin et la génération des minerais.',
     legacy: [legacy('Éditeur de minerais', 'ores-editor.html')],
+    built: true,
   },
   {
     path: GLYPHS_PATH,
@@ -113,10 +119,8 @@ export const ROUTES: readonly Route[] = [
     label: 'Icônes et grades',
     section: 'Contenu',
     purpose: 'Vérifier les icônes du texte et composer les badges de grade.',
-    legacy: [
-      legacy('Vérificateur d’icônes', 'glyph-checker.html'),
-      legacy('Générateur de grades', 'rank-generator.html'),
-    ],
+    legacy: [],
+    built: true,
   },
   {
     path: '/mobs',
@@ -142,11 +146,12 @@ export const ROUTES: readonly Route[] = [
     legacy: [],
   },
   {
-    path: '/export',
+    path: EXPORT_PATH,
     label: 'Exporter',
     section: 'Sortie',
-    purpose: 'Vérifier les fichiers modifiés et les enregistrer sur ton disque.',
+    purpose: 'Rassembler les fichiers produits et les écrire dans le dossier ouvert ou les télécharger.',
     legacy: [],
+    built: true,
   },
 ];
 

@@ -1,6 +1,7 @@
 import { sourceFromFolderFiles, sourceFromZip } from '../../src/pack/memory-source';
 import { detailOf, PackSession, type PackRequest } from '../../src/pack/session';
 import type { PackSource } from '../../src/pack/source';
+import type { WriteTarget } from '../../src/pack/write';
 import type { HandleStore } from './handle-store';
 
 /** The user actions on the pack, bound to one session (Facade over the session, the picker and the store). */
@@ -27,6 +28,8 @@ export interface FolderAccess {
   /** Must run inside a user gesture. */
   requestPermission(handle: FileSystemDirectoryHandle): Promise<PermissionState>;
   sourceOf(handle: FileSystemDirectoryHandle): PackSource;
+  /** The write side of the folder (fs-access.ts `directoryTarget`), undefined where it must stay read-only. */
+  targetOf(handle: FileSystemDirectoryHandle): WriteTarget | undefined;
 }
 
 /**
@@ -37,6 +40,19 @@ export interface FolderAccess {
  * the order of the user's intents; the store makes the last call win whatever order its writes land in
  * (handle-store.ts). An unreadable folder makes no call: the remembered one is kept. All of it runs on
  * the one UI thread; `offered` and `picking` are only touched between awaits, under the same check.
+ *
+ * Writes into the opened folder. Each opening of a picked folder hands the session the folder's source and
+ * its write target (`fs.targetOf`, under the origin-wide Web Lock `beltaria-pack-write`); the session builds
+ * one PackWriter over that pair and puts it in the open state, and the screens write only through
+ * `state.writer`, from a click (the Export screen). Writers of the folder in production: this tab's writer
+ * (its FIFO queue orders its own loads and writes), the writers of other Studio tabs (the Web Lock makes
+ * each file's re-read, write and read-back exclusive, so the second tab sees the first tab's bytes and is
+ * refused as `changed`), and every other program (not excluded: caught by the compare step, see
+ * src/pack/write.ts). Opening another folder or the same one again gives a new writer with no records: a
+ * write already asked of the old writer runs to its own end on its own records, and a change prepared on
+ * the old opening is refused as `not-loaded` by the new one (the Export screen drops such a plan). A failure after
+ * a file was written ends that file "unknown": nothing is retried, restored or compensated; the file must
+ * be loaded again. An import gets a read-only writer. Proven by controller-write.test.ts.
  */
 export function createPackActions(session: PackSession, handles: HandleStore, fs: FolderAccess): PackActions {
   /** The folder the reopen button retries: the remembered one, or the one that could not be read. */
@@ -45,7 +61,7 @@ export function createPackActions(session: PackSession, handles: HandleStore, fs
   let picking = false;
 
   const openFolder = async (request: PackRequest, handle: FileSystemDirectoryHandle): Promise<void> => {
-    const outcome = await session.open(request, fs.sourceOf(handle), 'folder');
+    const outcome = await session.open(request, fs.sourceOf(handle), 'folder', fs.targetOf(handle));
     if (request.signal.aborted) return;
     if (outcome === 'open') {
       offered = handle;

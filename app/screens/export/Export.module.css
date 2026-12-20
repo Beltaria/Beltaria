@@ -1,0 +1,205 @@
+/* The "Exporter" screen, Graphite tokens only. Every control is at least --target high and wide. */
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; }
+.card p { margin: 0; }
+
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 700;
+}
+
+.muted { color: var(--c-muted); font-size: 14px; overflow-wrap: anywhere; }
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 3px solid var(--c-line);
+  overflow-wrap: anywhere;
+}
+
+.groups li[data-tone='ok'] { border-left-color: var(--c-ok); }
+.groups li[data-tone='warn'] { border-left-color: var(--c-warning); }
+.groups li[data-tone='error'] { border-left-color: var(--c-error); }
+.groups strong { font-size: 14px; }
+
+.status {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.status[data-tone='ok'] { border-color: var(--c-ok); color: var(--c-ok); }
+.status[data-tone='warn'] { border-color: var(--c-warning); color: var(--c-warning); }
+.status[data-tone='error'] { border-color: var(--c-error); color: var(--c-error); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  min-width: var(--target);
+  max-width: 100%;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+  color: var(--c-text);
+}
+
+.button:hover { border-color: var(--c-accent); }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.primary {
+  composes: button;
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 600;
+}
+
+.primary:hover { background: #6eaeff; }
+
+.section h2 { margin: 0 0 10px; font-size: 18px; }
+.section > p { margin: 0 0 10px; }
+
+.tableBox {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+  overflow: clip;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--c-line-soft);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table tr:last-child td { border-bottom: none; }
+
+.mono { font-family: var(--font-mono); font-size: 13px; }
+
+.verdict[data-tone='ok'] { color: var(--c-ok); }
+.verdict[data-tone='warn'] { color: var(--c-warning); }
+.verdict[data-tone='error'] { color: var(--c-error); }
+.verdict small { display: block; color: var(--c-muted); font-size: 12px; }
+
+/* On a phone each row becomes a card: the labels come from data-label, nothing scrolls sideways. */
+@media (max-width: 720px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; box-sizing: border-box; }
+  .table tr { padding: 8px 0; border-bottom: 1px solid var(--c-line-soft); }
+  .table tr:last-child { border-bottom: none; }
+  .table td { padding: 4px 14px; border-bottom: none; }
+  .table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--c-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+.downloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.downloads li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+}
+
+.downloads strong { font-size: 14px; }

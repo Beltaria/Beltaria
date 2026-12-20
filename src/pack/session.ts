@@ -1,6 +1,7 @@
 import { indexPack, type IndexOptions, type PackIndex } from './pack-index';
 import { recognize, type Refusal } from './recognize';
 import { PackError, type PackSource } from './source';
+import { createPackWriter, type PackWriter, type WriteTarget } from './write';
 
 /** Where the open source comes from: a picked folder (remembered) or an import (not remembered). */
 export type SourceOrigin = 'folder' | 'import';
@@ -30,6 +31,12 @@ export type PackState =
       readonly status: 'open';
       readonly source: PackSource;
       readonly origin: SourceOrigin;
+      /**
+       * The only way the screens change files in this folder (src/pack/write.ts): one writer per opening,
+       * over this exact source, so its records never outlive the folder they were read from. Read-only
+       * (`writable` false) for an import, or where the browser gave no write target.
+       */
+      readonly writer: PackWriter;
       readonly index: PackIndex;
       readonly warning: OpenWarning | null;
     };
@@ -102,8 +109,11 @@ export class PackSession {
    * answer: before a refusal, before the index is accepted as final, and before a read error is reported.
    * This is a best-effort detection of a folder that vanished, not a guard against concurrent edits: a
    * folder that disappears and comes back between two reads is not noticed.
+   *
+   * `target` is the write side of that same folder (undefined: read-only). The open state carries a new
+   * writer over `source` and `target`; an import always gets a read-only one.
    */
-  async open(request: PackRequest, source: PackSource, origin: SourceOrigin): Promise<OpenOutcome> {
+  async open(request: PackRequest, source: PackSource, origin: SourceOrigin, target?: WriteTarget): Promise<OpenOutcome> {
     const { signal } = request;
     // A call, not a property read: TypeScript would keep `signal.aborted` narrowed to false across awaits.
     const superseded = (): boolean => signal.aborted;
@@ -124,7 +134,9 @@ export class PackSession {
       });
       await source.checkRoot();
       if (superseded()) return 'superseded';
-      this.write(request, { status: 'open', source, origin, index, warning: null });
+      // An import is never written to, whatever target a caller passes.
+      const writer = createPackWriter(source, origin === 'folder' ? target : undefined);
+      this.write(request, { status: 'open', source, origin, writer, index, warning: null });
       return 'open';
     } catch (e) {
       if (superseded()) return 'superseded';

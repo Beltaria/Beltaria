@@ -317,15 +317,15 @@ test.describe('icons: flows of the old page', () => {
     await expectClean(page, problems);
   });
 
-  test('screen states: the pack builder builds the font, links to the old page and to the rank generator, demo loads', async ({ page, baseURL }) => {
+  test('screen states: the pack builder builds the font, no link to the retired old pages, demo loads', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
     await open(page);
-    await expect(page.locator('#glyphs-panel-icons a[href$=".html"]')).toHaveAttribute('href', '../glyph-checker.html');
+    await expect(page.locator('#glyphs-panel-icons a[href$=".html"]')).toHaveCount(0);
     await expect(page.locator('#glyphs-font-note')).toContainText('BeltariaContent qui construit la police');
     await expect(page.locator('#glyphs-font-note')).toContainText('glyph_sizes.bin');
     await page.getByRole('tab', { name: 'Grades' }).click();
-    await expect(page.locator('#glyphs-panel-ranks a[href$=".html"]')).toHaveAttribute('href', '../rank-generator.html');
-    await expect(page.locator('main a[href="../rank-generator.html"]')).toHaveText('Générateur de grades');
+    await expect(page.locator('#glyphs-panel-ranks a[href$=".html"]')).toHaveCount(0);
+    await expect(page.locator('main a[href$="rank-generator.html"], main a[href$="glyph-checker.html"]')).toHaveCount(0);
     await expect(page.locator('#rank-game')).toBeVisible();
     await expect(page.locator('#rank-download')).toHaveText('Télécharger texture.png');
     await page.getByRole('tab', { name: 'Icônes' }).click();
@@ -626,7 +626,7 @@ test.describe('glyphs screen: tabs', () => {
     await expect(panel.getByRole('combobox', { name: 'Type' })).toHaveValue('rank');
     await expect(panel.getByRole('img', { name: 'Aperçu en jeu de legendaire' })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Télécharger texture.png' })).toBeVisible();
-    await expect(panel.getByRole('link', { name: 'Générateur de grades' })).toHaveAttribute('href', '../rank-generator.html');
+    await expect(panel.getByRole('link', { name: 'Générateur de grades' })).toHaveCount(0);
     await expect(page.locator('#glyphs-panel-icons')).toBeHidden();
     await page.keyboard.press('Home');
     await expect(icon).toBeFocused();

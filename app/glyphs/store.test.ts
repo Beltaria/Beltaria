@@ -34,6 +34,12 @@ const file = (name: string, body = name): OfferedFile => ({ name, path: name, re
 
 const ids = (s: GlyphState) => s.workspace.icons.map((e) => e.id);
 
+/** A badge's three pieces as the Grades tab sends them: glyphs/<prefix>_<piece>/texture.png. */
+const rankPieces = (prefix: string): OfferedFile[] => ['left', '0', 'right'].map((p) => {
+  const path = `glyphs/${prefix}_${p}/texture.png`;
+  return { name: 'texture.png', path, read: () => Promise.resolve(enc(path)) };
+});
+
 function pack(name: string, icons: readonly string[]): PackSource {
   return createMemorySource(name, [
     { path: 'pack-src/pack.json', read: () => Promise.resolve(enc('{ "description": "d" }')) },
@@ -299,7 +305,53 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
     expect(store.getState().packRead).toEqual({ name: 'A', status: 'done' });
   });
 
-  it('a Grades send is a load: its pieces land together, the status names "Grades", and it cancels a running pack read', async () => {
+  it('a send of badge pieces will not cancel a running pack read: it waits, the read lands, the pieces land on top', async () => {
+    const slow = deferred();
+    const store = new GlyphStore({ decode: decoder(new Map([['p', slow.promise]])), pause: () => Promise.resolve() });
+    const read = store.loadPack(pack('A', ['p']));
+    const send = store.sendFiles(rankPieces('n'), 'Grades');
+    await settle();
+    // The read keeps running: the send has not superseded it.
+    expect(store.getState().packRead).toEqual({ name: 'A', status: 'reading' });
+    slow.resolve();
+    expect(await read).toBe('done');
+    expect(await send).toBe('done');
+    expect(store.getState().packRead).toEqual({ name: 'A', status: 'done' });
+    expect(ids(store.getState())).toEqual(['p', 'n_left', 'n_0', 'n_right']);
+    expect(store.getState().status).toEqual({ text: 'Grades : 3 icône(s)', tone: 'ok' });
+  });
+
+  it('a send waiting for the pack read is superseded by a newer drop or a newer send, and writes nothing', async () => {
+    const slow = deferred();
+    const store = new GlyphStore({ decode: decoder(new Map([['p', slow.promise]])), pause: () => Promise.resolve() });
+    const read = store.loadPack(pack('A', ['p']));
+    const older = store.sendFiles(rankPieces('old'), 'Grades');
+    const newer = store.sendFiles(rankPieces('new'), 'Grades');
+    slow.resolve();
+    expect(await read).toBe('done');
+    expect(await older).toBe('superseded');
+    expect(await newer).toBe('done');
+    expect(ids(store.getState())).toEqual(['p', 'new_left', 'new_0', 'new_right']);
+
+    const slow2 = deferred();
+    const store2 = new GlyphStore({ decode: decoder(new Map([['p', slow2.promise]])), pause: () => Promise.resolve() });
+    const read2 = store2.loadPack(pack('A', ['p']));
+    const waiting = store2.sendFiles(rankPieces('s'), 'Grades');
+    expect(await store2.loadFiles([file('d.png', 'd')])).toBe('done');
+    slow2.resolve();
+    expect(await read2).toBe('superseded');
+    expect(await waiting).toBe('superseded');
+    expect(ids(store2.getState())).toEqual(['d']);
+  });
+
+  it('with no pack read running, a send is a load at once', async () => {
+    const store = new GlyphStore({ decode: decoder(), pause: () => Promise.resolve() });
+    expect(await store.loadPack(pack('A', ['p']))).toBe('done');
+    expect(await store.sendFiles(rankPieces('n'), 'Grades')).toBe('done');
+    expect(ids(store.getState())).toEqual(['p', 'n_left', 'n_0', 'n_right']);
+  });
+
+  it('a load of badge pieces (loadFiles, not the Grades tab\'s sendFiles): its pieces land together, the status names "Grades", and it cancels a running pack read', async () => {
     const slow = deferred();
     const store = new GlyphStore({ decode: decoder(new Map([['p', slow.promise]])), pause: () => Promise.resolve() });
     const read = store.loadPack(pack('A', ['p']));
@@ -359,7 +411,7 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
       // unblocked load run to its next held decode (much cheaper than a timer per step).
       const flush = async (): Promise<void> => { for (let i = 0; i < 300; i++) await Promise.resolve(); };
       let drops = 0;
-      // The Grades tab's "Envoyer dans l'onglet Icônes": one loadFiles of a badge's pieces, as glyphs/<id>/texture.png.
+      // The Grades tab's "Envoyer dans l'onglet Icônes": one sendFiles of a badge's pieces, as glyphs/<id>/texture.png.
       const RANK_PIECES = ['left', '0', 'right'];
       let sends = 0;
       const checkSends = (s: GlyphState): void => {
@@ -377,10 +429,10 @@ describe('GlyphStore: a pack read cancelled by a newer load', () => {
         else if (o.kind === 'files') track(store.loadFiles([file(`d${String(drops)}.png`, 'd' + String(drops++))]));
         else if (o.kind === 'ranks') {
           const n = String(sends++);
-          track(store.loadFiles(RANK_PIECES.map((p) => {
+          track(store.sendFiles(RANK_PIECES.map((p) => {
             const path = `glyphs/r${n}_${p}/texture.png`;
             return { name: 'texture.png', path, read: () => Promise.resolve(enc(path)) };
-          }), 'auto', 'Grades'));
+          }), 'Grades'));
         }
         else if (o.kind === 'font') track(store.loadFiles([file('ascii.png', 'ascii')], 'font'));
         else if (o.kind === 'close') { opened = null; store.closePack(); }

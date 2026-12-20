@@ -1,6 +1,7 @@
 // Test oracle: the legacy icon checker's logic, evaluated from the page's inline script as is.
-// Imported by tests only. The page is read, never modified: it is the reference the port is compared to.
-import page from '../../../glyph-checker.html?raw';
+// Imported by tests only. The page left the site once the new screen replaced it; its last version is
+// kept here, frozen, as the reference the port is compared to (never shipped, never modified).
+import page from './reference/glyph-checker.html?raw';
 
 /** The legacy logic object. Untyped on purpose: tests compare its outputs to the typed port. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the oracle is plain JS evaluated at run time

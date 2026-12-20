@@ -16,7 +16,14 @@ describe('route table', () => {
     const pages = ROUTES.flatMap((r) => r.legacy.map((t) => t.href));
     expect(new Set(pages).size).toBe(pages.length);
     expect(pages.every((p) => /^\.\.\/[\w-]+\.html$/.test(p))).toBe(true);
-    expect(pages).toHaveLength(9);
+    expect(pages).toHaveLength(7);
+    expect(pages).not.toContain('../glyph-checker.html');
+    expect(pages).not.toContain('../rank-generator.html');
+  });
+
+  it('marks the built screens', () => {
+    const built = ROUTES.filter((r) => r.built).map((r) => r.path);
+    expect(built).toEqual(['/sprites', '/armor', '/ores', '/glyphs', '/export']);
   });
 
   it('gives each content folder of the pack to exactly one screen', () => {

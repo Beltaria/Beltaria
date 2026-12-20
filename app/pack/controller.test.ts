@@ -37,6 +37,7 @@ function access(overrides: Partial<FolderAccess> = {}): FolderAccess & { next: (
     queryPermission: () => Promise.resolve('granted'),
     requestPermission: () => Promise.resolve('granted'),
     sourceOf,
+    targetOf: () => undefined,
     next: (h) => { picked = h; },
     gone,
     ...overrides,

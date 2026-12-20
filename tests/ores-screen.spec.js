@@ -249,7 +249,7 @@ test.describe('ores: flows of the old page', () => {
     await expect(page.locator('#ores-msgs')).toContainText('ores/mithril : aucun bloc hote de ce nom, dossier saute.');
     await expect(page.locator('#ores-msgs')).toContainText('ores/birch_wood/ habille un bloc que plus rien ne pose');
     // animated texture: first frame, then the animation; the note about the item
-    await expect(page.locator('#ores-tex-info')).toContainText('BC copie texture.png à côté de sa règle CIT, mais pas son .mcmeta');
+    await expect(page.locator('#ores-tex-info')).toContainText('BeltariaContent copie texture.png à côté de sa règle CIT, mais pas son .mcmeta');
     await expect(page.locator('#ores-tex-host')).toHaveValue('smooth_stone');
     await expect.poll(async () => {
       const px = await page.locator('#ores-tex-flat').evaluate((c) => Array.from(c.getContext('2d').getImageData(10, 10, 1, 1).data));
@@ -308,7 +308,7 @@ test.describe('ores: flows of the old page', () => {
     const problems = watch(page, baseURL);
     await open(page);
     await page.setInputFiles('#ores-pick-yml', ymlFile('ores.yml', 'gem_ore:\n\thost: oak_wood\n'));
-    await expect(status(page)).toContainText('BC démarre sans AUCUN minerai');
+    await expect(status(page)).toContainText('BeltariaContent démarre sans AUCUN minerai');
     await expect(page.locator('#ores-msgs')).toContainText('Cannot load');
     await expect(page.locator('#ores-list')).toContainText('Fichier illisible : corrigez la syntaxe dans le texte (section 7).');
     await page.fill('#ores-out', 'gem_ore:\n  host: oak_wood\n');
