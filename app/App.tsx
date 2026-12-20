@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChild } from 'preact';
-import { ARMOR_PATH, GLYPHS_PATH, HOME_PATH, ORES_PATH, SPRITES_PATH, findRoute, type Route } from './routes';
+import { ARMOR_PATH, GLYPHS_PATH, HOME_PATH, ITEMS_PATH, ORES_PATH, SPRITES_PATH, findRoute, type Route } from './routes';
 import { useHashPath } from './useHashPath';
 import { Shell } from './shell/Shell';
 import { Atelier } from './screens/Atelier';
@@ -8,6 +8,7 @@ import { Placeholder } from './screens/Placeholder';
 import { GlyphsScreen } from './screens/glyphs/GlyphsScreen';
 import { ArmorScreen } from './screens/armor/ArmorScreen';
 import { SpritesScreen } from './screens/sprites/SpritesScreen';
+import { ItemsScreen } from './screens/items/ItemsScreen';
 import { NotFound } from './screens/NotFound';
 import { OresScreen } from './screens/ores/OresScreen';
 
@@ -18,6 +19,7 @@ export const documentTitle = (screenTitle: string): string => `${screenTitle} ·
 function screenFor(route: Route): ComponentChild {
   if (route.path === HOME_PATH) return <Atelier />;
   if (route.path === GLYPHS_PATH) return <GlyphsScreen route={route} />;
+  if (route.path === ITEMS_PATH) return <ItemsScreen route={route} />;
   if (route.path === ORES_PATH) return <OresScreen route={route} />;
   if (route.path === ARMOR_PATH) return <ArmorScreen route={route} />;
   if (route.path === SPRITES_PATH) return <SpritesScreen route={route} />;
