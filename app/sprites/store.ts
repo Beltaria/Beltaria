@@ -59,7 +59,7 @@ import {
 } from './boundary';
 import { WORDS } from './wording';
 
-export type Tab = 'forge' | 'gif' | 'verify';
+export type Tab = 'forge' | 'gif' | 'verify' | 'palette';
 export type Tone = 'info' | 'ok' | 'warn' | 'error';
 
 export interface Notice {

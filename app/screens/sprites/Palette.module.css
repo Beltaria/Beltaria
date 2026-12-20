@@ -1,0 +1,113 @@
+/* The "Palette" tab's own pieces, Graphite tokens only; shared controls come from Sprites.module.css. */
+
+.stage {
+  position: relative;
+  display: flex;
+  height: 300px;
+  padding: 16px;
+  overflow: auto;
+  background: repeating-conic-gradient(#2c3038 0 25%, #353a43 0 50%) 0 0 / 16px 16px;
+  border: 2px dashed var(--c-line);
+  border-radius: var(--radius);
+}
+
+/* margin: auto centres the canvas while it fits and lets the box scroll to every edge once it does not. */
+.stage canvas { display: block; flex: none; margin: auto; image-rendering: pixelated; }
+
+.pickable { cursor: crosshair; }
+
+.dims {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 8px;
+  background: var(--c-ground);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.hoverBox {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 3px;
+}
+
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoomLabel {
+  min-width: 52px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.count {
+  display: inline-block;
+  min-width: 28px;
+  margin-left: 6px;
+  padding: 0 8px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+.rampRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ramp {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--target);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mapping li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.chipColour {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--c-line);
+  border-radius: 4px;
+}
+
+.hex { font-family: var(--font-mono); font-size: 13px; }
