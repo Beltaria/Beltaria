@@ -8,7 +8,7 @@ import type { RgbaImage } from '../textures/strip';
 import { ALPHA_MIN, extractPalette, pixelKeyOfHex, type Palette } from './extract';
 import {
   chipText, dimensionsLabel, EMPTY_MAPPING, mappingSummary, sliderLabel, swatchTitle1, swatchTitle2, TOAST_FADE_MS, TOAST_SHOW_MS, TOASTS,
-  toleranceLabel, totalColours, variationInfo,
+  toleranceLabel, tooManyColours, totalColours, variationInfo,
 } from './labels';
 import { boundedSettings, fileTypeRefusal, imageRefusal, MAX_PIXELS, SLIDERS, sizeRefusal, sliderNumber } from './limits';
 import { activeSeeds, computeMapping, computeMappingBounded, DEFAULT_SETTINGS, gradientPreview, MAX_SEEDS } from './mapping';
@@ -16,7 +16,7 @@ import { downloadNameOption, exportFileName } from './names';
 import { applyMapping, BLINK_MS, blinkTick, colourAt, hexAtPointer, highlightSelection, pointerToPixel, shouldHighlight } from './recolour';
 import { familyChips1, familyChips2, invertSelection, pickWithTolerance, selectAll, toggle } from './select';
 import {
-  addCustom2, applyStep, autoMode2, chooseFamily2, clear2, deselectAll1, download, EMPTY_SESSION, importImage, invert1, loadDemo, manualMode2,
+  addCustom2, applyStep, autoMode2, chooseFamily2, clear2, customColourRefusal, deselectAll1, download, EMPTY_SESSION, importImage, invert1, loadDemo, manualMode2,
   mappingOf, pick1, refresh, reloadDemo, resetImage1, resetSliders, runThreePassDemo, selectAll1, setComparing, setMappingMode, setOverride,
   setSlider, setZoom, toggle1, toggle2, toggleFamily1, toggleInvertGradient, undo, zoomStep, type PaletteSession,
 } from './session';
@@ -345,10 +345,22 @@ describe('colour mapping', () => {
     expect({ ...s.settings, mappingMode: 'x' }).toEqual({ ...DEFAULT_SETTINGS, mappingMode: 'x' });
   });
   it('spec: colour mapping > values outside the range are clamped by the control itself', () => {
-    // The browser's range input clamps; the page then reads its text with parseInt (sliderNumber).
+    // On the page the range input clamps (the Palette tab's range inputs do too: checked in
+    // tests/palette-tab.spec.js); the page then reads its text with parseInt (sliderNumber).
+    // The tab relies on that range-input clamp and does not call boundedSettings. Here:
+    // boundedSettings, the boundary for settings that do not come from the sliders, and the
+    // mapping it yields is the one of the clamped value, not of the raw one.
     expect([sliderNumber('40'), sliderNumber(''), sliderNumber('abc'), sliderNumber('12.7')]).toEqual([40, 0, 0, 12]);
-    expect(sliderLabel(Math.min(40, 999), '')).toBe('+40');
-    expect(sliderLabel(Math.max(40, -5), '%')).toBe('40%');
+    const raw = { ...DEFAULT_SETTINGS, lightnessOffset: 999, saturationOffset: -999, contrastScale: -5, hueShiftDeg: 31 };
+    const b = boundedSettings(raw);
+    expect([b.lightnessOffset, b.saturationOffset, b.contrastScale, b.hueShiftDeg]).toEqual([40, -50, 40, 30]);
+    const s = red3();
+    const clamped = { ...s.settings, lightnessOffset: 40, saturationOffset: -50, contrastScale: 40, hueShiftDeg: 30 };
+    expect([...computeMapping(s.palette1, s.selected1, s.palette2, s.selected2, b, s.overrides)])
+      .toEqual([...computeMapping(s.palette1, s.selected1, s.palette2, s.selected2, clamped, s.overrides)]);
+    expect([...computeMapping(s.palette1, s.selected1, s.palette2, s.selected2, b, s.overrides)])
+      .not.toEqual([...computeMapping(s.palette1, s.selected1, s.palette2, s.selected2, raw, s.overrides)]);
+    expect([sliderLabel(b.lightnessOffset, ''), sliderLabel(b.contrastScale, '%')]).toEqual(['+40', '40%']);
   });
   it('spec: colour mapping > one chosen colour on image 2 rebuilds the relief from the source lightness', () => {
     const s = sel(red3(), null, ['#8000FF']);
@@ -461,8 +473,18 @@ describe('apply, undo, reset', () => {
     expect([Array.from(r.session.image1?.data ?? []), [...r.session.selected1]]).toEqual([Array.from(A.data), ['#0000FF']]);
   });
   it('spec: apply, undo, reset > there is no keyboard shortcut: Ctrl+Z does not undo', () => {
-    // Page defect kept: no key binding exists; the port exposes no key handler either (screen-only).
-    expect(Object.keys(TOASTS)).not.toContain('keyboard');
+    // Page defect kept: no key binding exists. Screen-only: tests/palette-tab.spec.js presses
+    // Ctrl+Z in the Palette tab and checks image 1 and the history are unchanged. Here: the only
+    // way back is the "Annuler" transition, one step per call, and it does nothing on an empty
+    // history (so the screen's button, the sole caller, cannot go past the first state).
+    const one = applyStep(sel(withAB(), RED3)).session;
+    const two = applyStep(selectAll1(one)).session;
+    expect(two.history.length).toBe(2);
+    const once = undo(two);
+    expect([once.session.history.length, once.toast?.text]).toEqual([1, TOASTS.undone]);
+    const empty = undo(undo(once.session).session);
+    expect(empty.toast).toBeNull();
+    expect(undo(empty.session).session).toBe(empty.session);
   });
   it('page defect: apply while comparing bakes the unchanged image', () => {
     // Page defect: "apply" during hold-to-compare stores the shown (unmodified) result as the new image 1.
@@ -632,8 +654,10 @@ describe('page defects kept and boundary functions', () => {
     expect(imageRefusal({ width: 2, height: 2, data: new Uint8ClampedArray(15) })).toMatch(/^Image incohérente/);
     expect(imageRefusal(A)).toBeNull();
   });
-  it('page defect: a huge seed list makes the mapping throw; computeMappingBounded refuses it', () => {
-    // Page defect: Math.min(...seeds) overflows the engine's argument limit on a very large ramp.
+  it('fixed page defect: a huge seed list no longer throws (min/max by a loop); computeMappingBounded still refuses it', () => {
+    // Page defect, fixed in the port: the page's Math.min(...seeds) overflows the engine's argument
+    // limit on a very large ramp (RangeError in V8 near 123k, JSC at 65536). The port reads the
+    // bounds with a loop. Every seed here has the same colour, so the ramp equals a two-seed one.
     const big = new Map<string, ReturnType<typeof extractPalette> extends ReadonlyMap<string, infer C> ? C : never>();
     const p = extractPalette({ width: 1, height: 1, data: Uint8ClampedArray.from([1, 2, 3, 255]) });
     const proto = [...p.values()][0];
@@ -642,12 +666,67 @@ describe('page defects kept and boundary functions', () => {
       const hex = rgbToHex((i >> 16) & 255, (i >> 8) & 255, i & 255);
       big.set(hex, { ...proto, hex });
     }
+    const two = new Map([...big].slice(0, 2));
     const s = withAB();
-    expect(() => computeMapping(s.palette1, s.selected1, big, new Set(), DEFAULT_SETTINGS, new Map())).toThrow(RangeError);
+    const got = computeMapping(s.palette1, s.selected1, big, new Set(), DEFAULT_SETTINGS, new Map());
+    expect([...got]).toEqual([...computeMapping(s.palette1, s.selected1, two, new Set(), DEFAULT_SETTINGS, new Map())]);
+    expect(got.size).toBe(s.selected1.size);
     expect(computeMappingBounded(s.palette1, s.selected1, big, new Set(), DEFAULT_SETTINGS, new Map())).toBeNull();
     expect(MAX_SEEDS).toBe(65536);
     expect([...(computeMappingBounded(s.palette1, s.selected1, s.palette2, s.selected2, DEFAULT_SETTINGS, new Map()) ?? [])]).toEqual([...mappingOf(s)]);
   });
+  // Below the engine limit the loop and the page's spread read the same bounds: the oracle parity
+  // suite (palette.parity.test.ts, legacy spread code) checks every mapping on random ramps.
+});
+
+// ---------------------------------------------------------------- seed limit at the session
+
+/** w x h image whose every pixel is a distinct opaque colour (pixel i is colour i). */
+function distinctColours(w: number, h: number): RgbaImage {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set([(i >> 16) & 255, (i >> 8) & 255, i & 255, 255], i * 4);
+  return { width: w, height: h, data };
+}
+
+describe('seed limit at the session', () => {
+  // Image 2's palette is the ramp when nothing is chosen (clear2), or a family of it (chooseFamily2,
+  // autoMode2): above MAX_SEEDS colours the page's spread threw RangeError in those transitions.
+  it('an image 2 above MAX_SEEDS colours is refused with a warning; the session is unchanged', () => {
+    const s = withAB();
+    const big = distinctColours(257, 256); // 65792 colours
+    const st = importImage(s, 2, 'big.png', big);
+    expect(st.toast).toEqual({ text: tooManyColours(65792), kind: 'warn' });
+    expect(st.session).toBe(s);
+    expect(tooManyColours(65792)).toBe('Image 2 refusée : 65792 couleurs uniques, au plus 65536 pour la rampe.');
+  }, 60000);
+  it('an image 2 of 400k colours is refused before any transition can reach the mapping', () => {
+    const s = withAB();
+    const st = importImage(s, 2, 'huge.png', distinctColours(640, 625));
+    expect(st.session).toBe(s);
+    expect(st.toast?.kind).toBe('warn');
+    for (const next of [clear2(st.session), autoMode2(st.session), addCustom2(st.session, '#123456')]) expect(next.palette2.size).toBeLessThanOrEqual(MAX_SEEDS);
+  }, 60000);
+  it('exactly MAX_SEEDS colours are accepted; a new custom colour beyond it is refused, a known one is not', () => {
+    const st = importImage(withA(), 2, 'full.png', distinctColours(256, 256));
+    expect(st.toast?.kind).toBe('success');
+    const s = st.session;
+    expect(s.palette2.size).toBe(MAX_SEEDS);
+    expect(customColourRefusal(s, '#123457')).toBe(tooManyColours(MAX_SEEDS + 1));
+    expect(addCustom2(s, '#123457')).toBe(s);
+    const known = [...s.palette2.keys()][5] ?? '';
+    expect(customColourRefusal(s, known)).toBeNull();
+    expect(addCustom2(s, known).selected2.has(known)).toBe(true);
+    // Every ramp transition stays computable on the largest accepted palette.
+    for (const next of [clear2(s), autoMode2(s), chooseFamily2(s, [...s.palette2.values()][0]?.family.id ?? '')]) {
+      expect(next.palette2.size).toBe(MAX_SEEDS);
+      expect(next.result).not.toBeNull();
+    }
+  }, 120000);
+  it('image 1 has no seed limit (its palette is never a ramp)', () => {
+    const st = importImage(withAB(), 1, 'many.png', distinctColours(257, 256));
+    expect(st.toast?.kind).toBe('success');
+    expect(st.session.palette1.size).toBe(65792);
+  }, 60000);
 });
 
 // ---------------------------------------------------------------- properties

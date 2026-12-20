@@ -4,8 +4,8 @@
 import type { RgbaImage } from '../textures/strip';
 import { demoSanguineSword, demoScythe } from './demo';
 import { addCustomColour, extractPalette, type Palette } from './extract';
-import { TOASTS, exported, imageImported, info, success, warn, type Toast } from './labels';
-import { DEFAULT_SETTINGS, computeMapping, type MappingSettings, type Overrides } from './mapping';
+import { TOASTS, exported, imageImported, info, success, tooManyColours, warn, type Toast } from './labels';
+import { DEFAULT_SETTINGS, MAX_SEEDS, computeMapping, type MappingSettings, type Overrides } from './mapping';
 import { exportFileName } from './names';
 import { applyMapping } from './recolour';
 import {
@@ -118,6 +118,12 @@ export function reloadDemo(s: PaletteSession): Step {
 /**
  * A decoded image placed in slot 1 or 2. The caller has already applied `fileTypeRefusal` and
  * `sizeRefusal` (and `imageRefusal` for bytes that do not come from a browser decoder).
+ *
+ * Seed limit (not on the page): an image 2 with more than MAX_SEEDS unique colours is refused with a
+ * warn toast (`tooManyColours`) and the session is returned unchanged. Image 2's palette is the ramp
+ * of `clear2`, `autoMode2`, `chooseFamily2` and `addCustom2`, and every one of them recomputes the
+ * mapping; refusing at the entry keeps every later transition bounded (`addCustom2` holds the
+ * same limit). Image 1 has no such limit: its palette is never a ramp.
  */
 export function importImage(s: PaletteSession, slot: 1 | 2, fileName: string, img: RgbaImage): Step {
   if (slot === 1) {
@@ -134,6 +140,7 @@ export function importImage(s: PaletteSession, slot: 1 | 2, fileName: string, im
     return { session, toast: success(imageImported(1, img.width, img.height, palette1.size)) };
   }
   const palette2 = extractPalette(img);
+  if (palette2.size > MAX_SEEDS) return { session: s, toast: warn(tooManyColours(palette2.size)) };
   const session = reselect(s, {
     image2: img,
     zoom: { ...s.zoom, image2: null },
@@ -174,8 +181,21 @@ export const autoMode2 = (s: PaletteSession): PaletteSession => reselect(s, { mo
 /** "Manual" button: only the mode and a toast, no update. */
 export const manualMode2 = (s: PaletteSession): Step => ({ session: { ...s, mode2: 'manual' }, toast: info(TOASTS.manualMode) });
 export const clear2 = (s: PaletteSession): PaletteSession => reselect(s, { mode2: 'manual', selected2: EMPTY_SELECTION });
-/** "+ Colour": the colour input's value joins palette 2 (if new) and the selection, manual mode. */
+/**
+ * Refusal text when "+ Colour" would push palette 2 past MAX_SEEDS (a new colour on a full
+ * palette), else null. The screen shows it as a warn toast; `addCustom2` then changes nothing.
+ */
+export function customColourRefusal(s: PaletteSession, inputValue: string): string | null {
+  const full = s.palette2.size >= MAX_SEEDS && !s.palette2.has(inputValue.toUpperCase());
+  return full ? tooManyColours(s.palette2.size + 1) : null;
+}
+
+/**
+ * "+ Colour": the colour input's value joins palette 2 (if new) and the selection, manual mode.
+ * Returns the session unchanged when `customColourRefusal` refuses (seed limit, see `importImage`).
+ */
 export function addCustom2(s: PaletteSession, inputValue: string): PaletteSession {
+  if (customColourRefusal(s, inputValue) !== null) return s;
   const { palette, hex } = addCustomColour(s.palette2, inputValue);
   const selected2 = new Set(s.selected2);
   selected2.add(hex);

@@ -444,7 +444,7 @@ test('phone: GIF export panel and checker report stay inside 390px', async ({ br
   await page.locator('#sprites-gif-verify').click();
   await expect(page.locator('#sprites-verify-summary')).toContainText('❌'); // 8x4 frames are not square
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  for (const tab of ['forge', 'gif', 'verify']) {
+  for (const tab of ['forge', 'gif', 'verify', 'palette']) {
     await openTab(page, tab);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), tab).toBeLessThanOrEqual(0);
   }
@@ -810,16 +810,19 @@ test.describe('text, keyboard and touch', () => {
     await expect(page.locator('#sprites-panel-gif')).toBeVisible();
     await expect(page.locator('#sprites-panel-forge')).toBeHidden();
     await page.keyboard.press('End');
+    await expect(page.locator('#sprites-tab-palette')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#sprites-tab-verify')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#sprites-tab-forge')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('#sprites-tab-verify')).toBeFocused();
+    await expect(page.locator('#sprites-tab-palette')).toBeFocused();
     await page.keyboard.press('Home');
     await expect(page.locator('#sprites-tab-forge')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
 
-    for (const [tab, input] of [['forge', '#sprites-forge-file'], ['gif', '#sprites-gif-file'], ['verify', '#sprites-verify-file']]) {
+    for (const [tab, input] of [['forge', '#sprites-forge-file'], ['gif', '#sprites-gif-file'], ['verify', '#sprites-verify-file'], ['palette', '#palette-file-1'], ['palette', '#palette-file-2']]) {
       await openTab(page, tab);
       await page.locator(input).focus();
       const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Space')]);
@@ -842,7 +845,7 @@ test.describe('text, keyboard and touch', () => {
     await page.locator('#sprites-gif-name').selectOption('numbered');
     await page.locator('#sprites-gif-verify').click();
     await expect(page.locator('#sprites-verify-summary')).toContainText('❌');
-    for (const tab of ['forge', 'gif', 'verify']) {
+    for (const tab of ['forge', 'gif', 'verify', 'palette']) {
       await openTab(page, tab);
       const small = await page.locator(`#sprites-panel-${tab}`).evaluate((panel) => {
         const out = [];

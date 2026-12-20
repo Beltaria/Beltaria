@@ -1,7 +1,7 @@
-// "Sprites et animations": three tabs, because the old pages held three separate jobs with their own
-// inputs (animate an item, turn a GIF into a strip, check a texture) and none feeds the next except
-// "Vérifier ce résultat". All three panels stay mounted, so switching tabs keeps each one's work and
-// players; the work itself lives in the store, so leaving the screen and coming back keeps it too.
+// "Sprites et animations": four tabs, because the old pages held four separate jobs with their own
+// inputs (animate an item, turn a GIF into a strip, check a texture, recolour a sprite) and none feeds
+// the next except "Vérifier ce résultat". All panels stay mounted, so switching tabs keeps each one's
+// work and players; the work itself lives in the stores, so leaving the screen and coming back keeps it.
 import { useRef } from 'preact/hooks';
 import type { Route } from '../../routes';
 import type { Tab } from '../../sprites/store';
@@ -10,6 +10,7 @@ import { LegacyLinks } from '../LegacyLinks';
 import screen from '../Screen.module.css';
 import { ForgePanel } from './ForgePanel';
 import { GifPanel } from './GifPanel';
+import { PalettePanel } from './PalettePanel';
 import styles from './Sprites.module.css';
 import { VerifyPanel } from './VerifyPanel';
 
@@ -17,6 +18,7 @@ const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: 'forge', label: 'Animer un item' },
   { id: 'gif', label: 'GIF vers bande' },
   { id: 'verify', label: 'Vérifier' },
+  { id: 'palette', label: 'Palette' },
 ];
 
 export function SpritesScreen({ route }: { readonly route: Route }) {
@@ -46,8 +48,8 @@ export function SpritesScreen({ route }: { readonly route: Route }) {
     <div class={screen.screen}>
       <div>
         <h1 class={screen.title} tabIndex={-1}>{route.label}</h1>
-        <p class={screen.lead}>Animer un item, découper un GIF en bande verticale avec son .mcmeta, vérifier une texture animée.</p>
-        <p class={styles.muted}>Outils actuels, toujours disponibles (le dessin pixel reste dans PixelPalette Studio) :</p>
+        <p class={screen.lead}>Animer un item, découper un GIF en bande verticale avec son .mcmeta, vérifier une texture animée, recolorer un sprite avec une palette.</p>
+        <p class={styles.muted}>Outils actuels, toujours disponibles :</p>
         <LegacyLinks tools={route.legacy} />
       </div>
       <div class={styles.tabs} role="tablist" aria-label="Onglets de l’écran" onKeyDown={onKeyDown}>
@@ -76,6 +78,9 @@ export function SpritesScreen({ route }: { readonly route: Route }) {
       </div>
       <div id="sprites-panel-verify" class={styles.tabPanel} role="tabpanel" aria-labelledby="sprites-tab-verify" hidden={tab !== 'verify'}>
         <VerifyPanel />
+      </div>
+      <div id="sprites-panel-palette" class={styles.tabPanel} role="tabpanel" aria-labelledby="sprites-tab-palette" hidden={tab !== 'palette'}>
+        <PalettePanel active={tab === 'palette'} />
       </div>
     </div>
   );

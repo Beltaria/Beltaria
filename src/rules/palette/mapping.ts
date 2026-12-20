@@ -68,8 +68,10 @@ interface Sample {
 
 /**
  * Source hex to target hex for every selected image 1 colour present in its palette, in L* order of
- * the sources. Identical to the page, including Math.min(...)/Math.max(...) over the seeds: a seed
- * list beyond the engine's argument limit throws RangeError (see `computeMappingBounded`).
+ * the sources. Identical to the page, except the seeds' L* bounds: the page spreads them into
+ * Math.min(...)/Math.max(...), which throws RangeError beyond the engine's argument limit; the port
+ * reads them with a loop (same values, any size). Cost is linear in the seeds: the session keeps
+ * them at most MAX_SEEDS (see `importImage`).
  */
 export function computeMapping(
   palette1: Palette,
@@ -100,9 +102,14 @@ export function computeMapping(
   const maxL1 = last.lab.L;
   const spanL1 = Math.max(1, maxL1 - minL1);
   const midL1 = (minL1 + maxL1) / 2;
-  const lValues2 = targetSeeds.map((c) => c.lab.L);
-  const minL2 = Math.min(...lValues2);
-  const maxL2 = Math.max(...lValues2);
+  // The page spreads the seeds into Math.min/Math.max, which throws RangeError past the engine's
+  // argument limit (JSC 65536, V8 near 123k); a loop reads the same bounds at any size.
+  let minL2 = Infinity;
+  let maxL2 = -Infinity;
+  for (const c of targetSeeds) {
+    if (c.lab.L < minL2) minL2 = c.lab.L;
+    if (c.lab.L > maxL2) maxL2 = c.lab.L;
+  }
 
   const sampleRamp = (tIn: number): Sample => {
     const t = clamp(tIn, 0, 1);
@@ -162,14 +169,17 @@ export function computeMapping(
   return mapping;
 }
 
-/** Seed count above which `computeMappingBounded` refuses (far below any engine argument limit). */
+/**
+ * Largest ramp the port accepts: image 2's palette (`importImage`, `addCustom2`) and
+ * `computeMappingBounded`. Not an engine limit any more (the bounds are read by a loop): it keeps
+ * every ramp transition, the swatch list and the mapping cost bounded.
+ */
 export const MAX_SEEDS = 65536;
 
 /**
  * Boundary for untrusted input: refuses (null) when the ramp could hold more than MAX_SEEDS colours
  * (the selection, or the whole palette when nothing is selected: an accepted 4096x4096 image can
- * hold millions of colours), which would make the page's spread throw; otherwise exactly
- * `computeMapping`.
+ * hold millions of colours); otherwise exactly `computeMapping`.
  */
 export function computeMappingBounded(
   palette1: Palette,

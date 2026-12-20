@@ -32,6 +32,9 @@ import { SpritesProvider } from './sprites/SpritesContext';
 import { SpritesStore } from './sprites/store';
 import { RankProvider } from './ranks/RankContext';
 import { RankFormStore } from './ranks/form-store';
+import { decodeImage as decodePaletteImage, encodePng as encodePalettePng } from './palette/browser';
+import { PaletteProvider } from './palette/PaletteContext';
+import { PaletteStore } from './palette/store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -89,6 +92,14 @@ session.subscribe((state) => { items.followPack(state.status === 'open' ? state.
 // another screen and the Export screen offers its files. It holds nothing read from the folder.
 const ranks = new RankFormStore();
 
+// The one app-level store of the "Palette" tab (recolour with a palette), handed down by
+// <PaletteProvider>. Outputs are downloads.
+const palette = new PaletteStore({
+  decode: decodePaletteImage,
+  encodePng: encodePalettePng,
+  save: (bytes, name, type) => { download(bytes, name, type); },
+});
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
@@ -97,7 +108,9 @@ render(
           <OreProvider store={ores}>
             <ArmorProvider store={armor}>
               <SpritesProvider store={sprites}>
-                <App />
+                <PaletteProvider store={palette}>
+                  <App />
+                </PaletteProvider>
               </SpritesProvider>
             </ArmorProvider>
           </OreProvider>

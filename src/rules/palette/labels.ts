@@ -78,6 +78,11 @@ export const success =(text: string): Toast => ({ text, kind: 'success' });
 export const warn = (text: string): Toast => ({ text, kind: 'warn' });
 export const info = (text: string): Toast => ({ text, kind: 'info' });
 
+/** The port's seed limit refusal (not on the page): image 2 or "+ Couleur" above MAX_SEEDS colours. */
+export function tooManyColours(n: number): string {
+  return `Image 2 refusée : ${String(n)} couleurs uniques, au plus 65536 pour la rampe.`;
+}
+
 /** The page's size refusal text (its numbers printed as JavaScript prints them). */
 export function tooBig(w: number, h: number): string {
   return `Image trop grande ou sans dimensions (${String(w)}×${String(h)} px, max 4096×4096 px).`;

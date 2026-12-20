@@ -163,10 +163,10 @@ test.describe('app shell', () => {
         await expect(page.locator('#setSummary')).toHaveText('Importez des couches ou un set.');
         await expect(page.locator('main')).not.toContainText('pas encore construit');
       } else if (hash === '#/sprites') {
-        // The three tabs are built: no placeholder, each tab is there with its panel, and the screen
-        // links the old pages it replaces (plus the palette tool it keeps), in that order.
+        // The four tabs are built: no placeholder, each tab is there with its panel, and the screen
+        // links the old pages it replaces, in that order.
         await expect(page.locator('main')).not.toContainText('pas encore construit');
-        await expect(page.getByRole('tab')).toHaveText(['Animer un item', 'GIF vers bande', 'Vérifier']);
+        await expect(page.getByRole('tab')).toHaveText(['Animer un item', 'GIF vers bande', 'Vérifier', 'Palette']);
         await expect(page.locator('#sprites-panel-forge')).toBeVisible();
         await expect(page.locator('main a[data-legacy]')).toHaveCount(3);
         expect(await page.locator('main a[data-legacy]').evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
