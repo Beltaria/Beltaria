@@ -23,7 +23,7 @@ describe('route table', () => {
 
   it('marks the built screens', () => {
     const built = ROUTES.filter((r) => r.built).map((r) => r.path);
-    expect(built).toEqual(['/sprites', '/armor', '/ores', '/glyphs', '/menus', '/export']);
+    expect(built).toEqual(['/sprites', '/armor', '/ores', '/glyphs', '/sounds', '/menus', '/export']);
   });
 
   it('gives each content folder of the pack to exactly one screen', () => {
