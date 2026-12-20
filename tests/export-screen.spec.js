@@ -140,7 +140,8 @@ async function openPack(page, root, files) {
   await page.evaluate((r) => { localStorage.setItem('pick', r); }, root);
   const panel = page.getByRole('region', { name: 'Dossier du pack' });
   await panel.getByRole('button', { name: 'Ouvrir le dossier BeltariaContent' }).click();
-  await expect(panel).toContainText('Dossier ouvert : ' + root);
+  // Scanning a 600-folder pack outlasts the default 5 s under the full suite's load (glyphs-screen.spec.js).
+  await expect(panel).toContainText('Dossier ouvert : ' + root, { timeout: 30_000 });
 }
 
 const VIP = solid(16, 16, [40, 200, 80, 255]);
@@ -308,6 +309,7 @@ test.describe('export screen', () => {
 
   // The folder's chars.json keeps every icon's character: it is written only on top of itself.
   test('a drop that cancelled the folder read: chars.json is neither planned nor written, the dropped icon is', async ({ page, baseURL }) => {
+    test.setTimeout(90_000); // 600 folders: writing and scanning them alone took ~18 s under the full suite.
     const problems = watch(page, baseURL);
     const many = [{ path: 'pack-src/pack.json', data: Buffer.from('{ "description": "d" }') }, { path: CHARS, data: Buffer.from(MEMORY) }];
     for (let i = 0; i < 600; i++) many.push({ path: `pack-src/glyphs/b${i}/texture.png`, data: VIP });
@@ -358,6 +360,9 @@ test.describe('export screen', () => {
   // The Grades tab's send never cancels the folder read (RanksPanel → GlyphStore.sendFiles): the pack's
   // icons and the badge both land, and the read still counts as full, so chars.json stays offered.
   test('a Grades send during a slow folder read: the pack icons and the badge both land, chars.json is still planned', async ({ page, baseURL }) => {
+    // Under the full suite's load, writing the 602 files took 15 s and the slowed read ran at ~36 ms a
+    // file (265/600 after 9.5 s): the default 30 s per test ran out mid-read. Each step keeps its own wait.
+    test.setTimeout(150_000);
     const problems = watch(page, baseURL);
     // Each file read waits 8 ms once the flag is set: 600 icons keep the read running for seconds.
     await page.addInitScript(() => {
@@ -379,7 +384,7 @@ test.describe('export screen', () => {
     await page.getByRole('tab', { name: 'Icônes' }).click();
     // The send was made while the read ran: the read is still going after it.
     await expect(page.getByRole('progressbar', { name: 'Images lues' })).toBeVisible();
-    await expect(page.locator('#glyphs-pack-read')).toHaveText('Icônes lues dans le dossier ouvert « SendPack ».', { timeout: 30_000 });
+    await expect(page.locator('#glyphs-pack-read')).toHaveText('Icônes lues dans le dossier ouvert « SendPack ».', { timeout: 60_000 });
     await expect(page.locator('[data-testid="icon"]')).toHaveCount(601);
     await expect(page.locator('[data-testid="icon"][data-id="b0"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="icon"][data-id="b599"]')).toHaveCount(1);
