@@ -26,6 +26,7 @@ export const HOME_PATH = '/';
 export const GLYPHS_PATH = '/glyphs';
 export const ORES_PATH = '/ores';
 export const ARMOR_PATH = '/armor';
+export const SPRITES_PATH = '/sprites';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -36,7 +37,7 @@ export const ROUTES: readonly Route[] = [
     legacy: [],
   },
   {
-    path: '/sprites',
+    path: SPRITES_PATH,
     label: 'Sprites et animations',
     section: 'Créer',
     purpose: 'Dessiner au pixel, animer image par image, importer un GIF et recolorer.',

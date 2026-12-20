@@ -16,6 +16,10 @@ import { OreStore } from './ores/store';
 import { ArmorProvider } from './armor/ArmorContext';
 import { decodePixels } from './armor/decode';
 import { ArmorStore } from './armor/store';
+import { download } from './shared/download';
+import { copyText, encodePng, pauseForPaint as yieldToPage, readImage, readPng } from './sprites/browser';
+import { SpritesProvider } from './sprites/SpritesContext';
+import { SpritesStore } from './sprites/store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -45,12 +49,25 @@ const armor = new ArmorStore({ decode: decodePixels });
 // Another folder opened, or the folder closed, from any screen: what came from the previous one goes at once.
 session.subscribe((state) => { armor.followPack(state.status === 'open' ? state.source : null); });
 
+// The one app-level store of the sprites screen, handed down by <SpritesProvider>. Outputs are downloads.
+const sprites = new SpritesStore({
+  readImage,
+  readPng,
+  encodePng,
+  pause: yieldToPage,
+  save: (bytes, name, type) => { download(typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes, name, type); },
+  copy: copyText,
+  random: Math.random,
+});
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
       <OreProvider store={ores}>
         <ArmorProvider store={armor}>
-          <App />
+          <SpritesProvider store={sprites}>
+            <App />
+          </SpritesProvider>
         </ArmorProvider>
       </OreProvider>
     </GlyphProvider>

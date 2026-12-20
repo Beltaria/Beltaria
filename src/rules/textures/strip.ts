@@ -150,18 +150,21 @@ export function compositeGif(frames: readonly GifFrame[], width: number, height:
 
 /**
  * Draws `src` scaled into the rectangle (dx, dy, dw, dh) of `dst`, nearest neighbour (smoothing off),
- * sampling each destination pixel centre. Pixels outside `dst` are dropped. Writes into `dst`.
+ * sampling each destination pixel centre. A centre landing exactly on the edge between two source pixels
+ * takes the lower one, as the page canvas (drawImage) does: ceil(v) - 1 equals floor(v) everywhere else.
+ * Ties are exact in floating point here ((n + 0.5) * size is exact, and an integer quotient is exact).
+ * Pixels outside `dst` are dropped. Writes into `dst`.
  */
 export function drawScaledNearest(dst: RgbaImage, src: RgbaImage, dx: number, dy: number, dw: number, dh: number): void {
   if (dw <= 0 || dh <= 0 || src.width === 0 || src.height === 0) return;
   for (let y = 0; y < dh; y++) {
     const ty = dy + y;
     if (ty < 0 || ty >= dst.height) continue;
-    const sy = Math.min(src.height - 1, Math.floor(((y + 0.5) * src.height) / dh));
+    const sy = Math.min(src.height - 1, Math.max(0, Math.ceil(((y + 0.5) * src.height) / dh) - 1));
     for (let x = 0; x < dw; x++) {
       const tx = dx + x;
       if (tx < 0 || tx >= dst.width) continue;
-      const sx = Math.min(src.width - 1, Math.floor(((x + 0.5) * src.width) / dw));
+      const sx = Math.min(src.width - 1, Math.max(0, Math.ceil(((x + 0.5) * src.width) / dw) - 1));
       over(dst.data, (ty * dst.width + tx) * 4, src.data, (sy * src.width + sx) * 4);
     }
   }
