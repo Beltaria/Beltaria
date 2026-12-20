@@ -1,0 +1,73 @@
+// The French text of the Sons screen and its store, in one place.
+
+const num = (n: number, digits: number): string => n.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+export const WORDS = Object.freeze({
+  title: 'Sons',
+  lead: (n: number): string => `${String(n)} son${n > 1 ? 's' : ''}. Le pack n'accepte que l'Ogg Vorbis en mono.`,
+  leadNoFolder: "Aucun dossier ouvert. Le pack n'accepte que l'Ogg Vorbis en mono.",
+  importButton: 'Importer un son',
+  drop: "Déposer ici un fichier ogg, mp3 ou wav. Le Studio le convertit en Ogg Vorbis mono avant de l'ajouter.",
+  reading: (name: string): string => `Lecture des sons du dossier « ${name} »…`,
+  readDone: (name: string): string => `Sons lus dans le dossier ouvert « ${name} ».`,
+  readFailed: (name: string, why: string): string => `Lecture du dossier « ${name} » impossible : ${why}`,
+  reread: 'Relire le dossier',
+  noFolder: 'Ouvrez le dossier BeltariaContent depuis l’Atelier pour voir ses sons, ou importez un son.',
+  noSounds: 'Aucun son dans ce dossier.',
+  tableCaption: 'Sons du pack',
+  columns: ['Nom à jouer', 'Fichier', 'Durée', 'Canaux', 'Fréquence', 'Catégorie'] as const,
+  packProblems: 'Refusé par BeltariaContent',
+  packWarnings: 'Non vérifié par le Studio',
+  loadingSound: (name: string): string => `Lecture de « ${name} »…`,
+  listenTitle: (name: string): string => `Écoute de ${name}`,
+  play: 'Écouter',
+  stop: 'Arrêter',
+  pitch: (v: number): string => `Hauteur d'écoute : ${num(v, 1)}`,
+  volume: (v: number): string => `Volume d'écoute : ${String(Math.round(v * 100))} %`,
+  listenNote: 'Ces deux curseurs servent à l’écoute seulement : le fichier ne change pas.',
+  waveLabel: (s: number): string => `Forme d'onde du son, de 0 à ${num(s, 2)} seconde${s >= 2 ? 's' : ''}`,
+  retouchTitle: 'Retoucher',
+  trimStart: 'Couper le début (s)',
+  trimEnd: 'Couper la fin (s)',
+  fade: 'Fondu de sortie (s)',
+  removeSilence: 'Retirer les silences aux deux bouts',
+  normalise: 'Égaliser le volume',
+  normaliseNote: 'Le volume est amené au niveau des sons du jeu (−20 LUFS), sans écrêter.',
+  ficheTitle: 'Fiche',
+  folder: 'Dossier',
+  file: 'Nom du fichier',
+  category: 'Curseur de volume du joueur',
+  playName: 'Nom à jouer',
+  copy: 'Copier',
+  copyLine: 'Copier la ligne',
+  copied: 'Copié.',
+  copyFailed: 'Copie impossible : sélectionnez le texte et copiez-le à la main.',
+  checksTitle: 'Vérifications',
+  okVorbis: 'Conforme : Ogg Vorbis.',
+  okMono: 'Conforme : mono, le son baisse avec la distance.',
+  okName: 'Conforme : nom en minuscules, chiffres, _ et -, sans point.',
+  refused: (why: string): string => `Refusé : ${why}.`,
+  replaces: (path: string): string => `Attention : sounds/${path} existe déjà dans le pack, ce fichier le remplacera.`,
+  written: 'Ce qui sera écrit',
+  download: 'Télécharger le .ogg',
+  downloaded: (name: string, where: string): string => `${name} téléchargé : posez-le dans sounds/${where} du pack.`,
+  sameFile: 'Aucune retouche : le fichier du pack reste tel quel.',
+  converting: 'Conversion en Ogg Vorbis mono…',
+  converted: (s: number, bytes: number): string => `Converti : Ogg Vorbis mono, 44 100 Hz, ${num(s, 2)} s, ${kb(bytes)}.`,
+  muted: 'Il ne reste aucun son après les retouches : le son est muet ou tout a été coupé.',
+  encodeFailed: (why: string): string => `Conversion impossible : ${why}`,
+  outputRefused: (why: string): string => `Le fichier converti ne passe pas la vérification du pack : ${why}`,
+  decodeFailed: (name: string): string => `« ${name} » : le navigateur ne sait pas décoder ce son (fichier abîmé ou format non pris en charge).`,
+  oneAtATime: 'Un son à la fois : seul le premier fichier déposé est pris.',
+  readFileFailed: (name: string, why: string): string => `« ${name} » : lecture impossible, ${why}`,
+  imported: (name: string): string => `« ${name} » importé.`,
+  sourceInfo: (format: string, channels: number, rate: number): string => `Source : ${format}, ${channels === 1 ? 'mono' : `${String(channels)} canaux`}, ${rate.toLocaleString('fr-FR')} Hz.`,
+  nothing: 'Choisissez un son dans la liste, ou importez-en un.',
+});
+
+export const seconds = (s: number | null): string => (s === null ? '—' : `${num(s, 2)} s`);
+export const hertz = (rate: number): string => `${rate.toLocaleString('fr-FR')} Hz`;
+export const channels = (n: number): string => (n === 1 ? 'mono' : n === 2 ? 'stéréo' : `${String(n)} canaux`);
+export function kb(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${num(bytes / 1024, 1)} Ko` : `${num(bytes / (1024 * 1024), 1)} Mo`;
+}

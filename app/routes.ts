@@ -32,6 +32,7 @@ export const ARMOR_PATH = '/armor';
 export const SPRITES_PATH = '/sprites';
 export const EXPORT_PATH = '/export';
 export const MENUS_PATH = '/menus';
+export const SOUNDS_PATH = '/sounds';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -132,12 +133,13 @@ export const ROUTES: readonly Route[] = [
     legacy: [],
   },
   {
-    path: '/sounds',
+    path: SOUNDS_PATH,
     folder: 'sounds',
     label: 'Sons',
     section: 'Contenu',
     purpose: 'Vérifier et ranger les sons du pack.',
     legacy: [],
+    built: true,
   },
   {
     path: MENUS_PATH,

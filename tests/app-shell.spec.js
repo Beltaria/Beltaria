@@ -41,7 +41,7 @@ const LEGACY = {
 // Built screens whose old pages left the site: no legacy link at all.
 const RETIRED = ['glyph-checker.html', 'rank-generator.html'];
 // Built screens with no legacy page left: the Atelier marks them ready.
-const READY = ['#/glyphs', '#/menus', '#/export'];
+const READY = ['#/glyphs', '#/sounds', '#/menus', '#/export'];
 
 const TOOL_PAGES = fs.readdirSync(ROOT)
   .filter((f) => f.endsWith('.html') && f !== 'index.html')
@@ -184,6 +184,11 @@ test.describe('app shell', () => {
         await expect(page.locator('main')).not.toContainText('pas encore construit');
         await expect(page.getByRole('group', { name: 'Menu à régler' }).getByRole('button')).toHaveText(['Ailes', 'Auras', 'Traînées', 'Préférences']);
         await expect(page.locator('main a[data-legacy]')).toHaveCount(0);
+      } else if (hash === '#/sounds') {
+        // The screen is built and replaces no old page: no placeholder, its import and its empty state.
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
+        await expect(page.locator('label[for="sounds-pick"]')).toHaveText('Importer un son');
+        await expect(page.locator('#sounds-editor-empty')).toHaveText('Choisissez un son dans la liste, ou importez-en un.');
       } else {
         await expect(page.locator('main')).toContainText('pas encore construit');
       }

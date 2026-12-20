@@ -37,6 +37,9 @@ import { RankFormStore } from './ranks/form-store';
 import { decodeImage as decodePaletteImage, encodePng as encodePalettePng } from './palette/browser';
 import { PaletteProvider } from './palette/PaletteContext';
 import { PaletteStore } from './palette/store';
+import { decodeSound, encodeOgg } from './sounds/browser';
+import { SoundsProvider } from './sounds/SoundsContext';
+import { SoundsStore } from './sounds/store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -105,6 +108,10 @@ const palette = new PaletteStore({
 // The one app-level store of the Menus screen, handed down by <MenuProvider>; it follows the pack the same way.
 const menus = new MenuStore();
 session.subscribe((state) => { menus.followPack(state.status === 'open' ? state.source : null); });
+// The one app-level store of the Sons screen, handed down by <SoundsProvider>; it follows the pack the
+// same way. Outputs are downloads and lines to copy.
+const sounds = new SoundsStore({ decode: decodeSound, encode: encodeOgg, save: download, copy: copyText });
+session.subscribe((state) => { sounds.followPack(state.status === 'open' ? state.source : null); });
 
 render(
   <PackProvider session={session} actions={actions}>
@@ -116,7 +123,9 @@ render(
               <SpritesProvider store={sprites}>
                 <PaletteProvider store={palette}>
                   <MenuProvider store={menus}>
-                    <App />
+                    <SoundsProvider store={sounds}>
+                      <App />
+                    </SoundsProvider>
                   </MenuProvider>
                 </PaletteProvider>
               </SpritesProvider>
