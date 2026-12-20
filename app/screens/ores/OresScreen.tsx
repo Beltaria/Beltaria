@@ -71,7 +71,7 @@ export function OresScreen({ route }: { readonly route: Route }) {
       </p>
       <div class={styles.callouts}>
         <p class={styles.callout}><b>Un minerai est un vrai bloc vanilla, son hôte</b> : l'un des dix états que la 1.8 rend inaccessibles (quatre double-dalles lisses à la pioche, six bûches d'écorce à la hache). Le pack recouvre son modèle avec ores/&lt;hôte&gt;/texture.png. Un hôte ne porte qu'un minerai : dix au plus.</p>
-        <p class={styles.callout}><b>Ce que BC fait d'un fichier fautif</b> : au démarrage le plugin entier est désactivé (« config.yml invalide, plugin desactive : … ») ; au rechargement du contenu, rien n'est remplacé. Une erreur de <b>syntaxe</b> YAML, elle, est pire : Bukkit rend un fichier vide et BC démarre sans aucun minerai, sans erreur.</p>
+        <p class={styles.callout}><b>Ce que BeltariaContent fait d'un fichier fautif</b> : au démarrage le plugin entier est désactivé (« config.yml invalide, plugin desactive : … ») ; au rechargement du contenu, rien n'est remplacé. Une erreur de <b>syntaxe</b> YAML, elle, est pire : Bukkit rend un fichier vide et BeltariaContent démarre sans aucun minerai, sans erreur.</p>
       </div>
       <p id="ores-status" class={styles.status} role="status" aria-live="polite" data-tone={status.kind}>{status.text}</p>
       <div class={styles.columns}>

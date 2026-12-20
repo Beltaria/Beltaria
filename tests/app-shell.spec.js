@@ -37,8 +37,11 @@ const LEGACY = {
   '#/items': ['item-3d-maker.html'],
   '#/armor': ['armor_layer_preview.html', 'armor_and_ingot_fusion.html'],
   '#/ores': ['ores-editor.html'],
-  '#/glyphs': ['glyph-checker.html', 'rank-generator.html'],
 };
+// Built screens whose old pages left the site: no legacy link at all.
+const RETIRED = ['glyph-checker.html', 'rank-generator.html'];
+// Built screens with no legacy page left: the Atelier marks them ready.
+const READY = ['#/glyphs', '#/export'];
 
 const TOOL_PAGES = fs.readdirSync(ROOT)
   .filter((f) => f.endsWith('.html') && f !== 'index.html')
@@ -110,7 +113,7 @@ test.describe('app shell', () => {
     }
   });
 
-  test('every legacy link resolves, and the app links exactly the 9 tool pages', async ({ page, request }) => {
+  test('every legacy link resolves, and the app links exactly the 7 tool pages', async ({ page, request }) => {
     const linked = new Set();
     const collect = async () => {
       const hrefs = await page.locator('main a[href$=".html"]').evaluateAll((as) => as.map((a) => a.href));
@@ -131,7 +134,13 @@ test.describe('app shell', () => {
       expect(await row.locator('a[href$=".html"]').evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
         .toEqual(pages.map((p) => `../${p}`));
     }
-    const upcoming = ENTRIES.filter(([, h]) => h !== '#/' && !LEGACY[h]);
+    for (const hash of READY) {
+      const row = page.getByRole('row').filter({ has: page.locator(`a[href="${hash}"]`) });
+      await expect(row).toContainText('Prêt');
+      await expect(row).not.toContainText('À venir');
+      await expect(row.locator('a[href$=".html"]')).toHaveCount(0);
+    }
+    const upcoming = ENTRIES.filter(([, h]) => h !== '#/' && !LEGACY[h] && !READY.includes(h));
     for (const [, hash] of upcoming) {
       await expect(page.getByRole('row').filter({ has: page.locator(`a[href="${hash}"]`) })).toContainText('À venir');
     }
@@ -139,10 +148,10 @@ test.describe('app shell', () => {
     for (const [, hash] of ENTRIES.slice(1)) {
       await open(page, hash);
       if (hash === '#/glyphs') {
-        // Both tabs are built: the screen links each old page it replaces, and shows no placeholder.
+        // Both tabs are built and their old pages are gone: no legacy link, no placeholder.
         await expect(page.locator('main')).not.toContainText('pas encore construit');
-        await expect(page.locator('#glyphs-panel-icons a[data-legacy]')).toHaveAttribute('href', '../glyph-checker.html');
-        await expect(page.locator('#glyphs-panel-ranks a[data-legacy]')).toHaveAttribute('href', '../rank-generator.html');
+        await expect(page.locator('main a[data-legacy]')).toHaveCount(0);
+        for (const retired of RETIRED) await expect(page.locator(`a[href$="${retired}"]`)).toHaveCount(0);
       } else if (hash === '#/ores') {
         // Built screen: it names the old page it replaces and links it, still available.
         await expect(page.locator('main')).toContainText('Cet écran remplace peu à peu l’ancienne page Éditeur de minerais, toujours disponible.');
@@ -166,6 +175,10 @@ test.describe('app shell', () => {
         // The screen is built: it links the old page it replaces, and shows no placeholder.
         await expect(page.locator('main')).not.toContainText('pas encore construit');
         await expect(page.locator('main a[data-legacy]')).toHaveAttribute('href', '../item-3d-maker.html');
+      } else if (hash === '#/export') {
+        // The export screen is built: it says the Studio only produces files, never the placeholder.
+        await expect(page.locator('#export-lead')).toContainText('aucune connexion à un serveur');
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
       } else {
         await expect(page.locator('main')).toContainText('pas encore construit');
       }

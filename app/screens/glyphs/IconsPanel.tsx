@@ -92,10 +92,6 @@ export function IconsPanel({ onShowRanks }: { readonly onShowRanks: () => void }
 
   return (
     <>
-      <p class={styles.muted}>
-        Cet écran remplace peu à peu l’ancienne page{' '}
-        <a href="../glyph-checker.html" data-legacy>Vérificateur d’icônes</a>, toujours disponible.
-      </p>
       <section
         class={dragging ? styles.dropping : styles.panel}
         aria-labelledby="glyphs-files-title"

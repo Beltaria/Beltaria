@@ -72,6 +72,8 @@ export function Atelier() {
                         <span class={styles.current}>Outil actuel</span>
                         <LegacyLinks tools={route.legacy} />
                       </>
+                    ) : route.built ? (
+                      <span class={styles.current}>Prêt</span>
                     ) : (
                       <span class={styles.upcoming}>À venir</span>
                     )}

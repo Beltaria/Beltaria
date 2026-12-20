@@ -5,7 +5,15 @@ import { render } from 'preact';
 import { App } from './App';
 import { PackSession } from '../src/pack/session';
 import { createPackActions } from './pack/controller';
-import { canPickDirectory, directorySource, pickDirectory, queryPermission, requestPermission } from './pack/fs-access';
+import {
+  canPickDirectory,
+  directorySource,
+  directoryTarget,
+  pickDirectory,
+  queryPermission,
+  requestPermission,
+  webLocks,
+} from './pack/fs-access';
 import { indexedDbHandleStore } from './pack/handle-store';
 import { PackProvider } from './pack/PackContext';
 import { decodeImage, pauseForPaint } from './glyphs/decode';
@@ -22,6 +30,8 @@ import { download } from './shared/download';
 import { copyText, encodePng, pauseForPaint as yieldToPage, readImage, readPng } from './sprites/browser';
 import { SpritesProvider } from './sprites/SpritesContext';
 import { SpritesStore } from './sprites/store';
+import { RankProvider } from './ranks/RankContext';
+import { RankFormStore } from './ranks/form-store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -34,6 +44,8 @@ const actions = createPackActions(session, indexedDbHandleStore(), {
   queryPermission,
   requestPermission,
   sourceOf: directorySource,
+  // The write side of the same handle, under the origin-wide Web Lock; undefined (read-only) without Web Locks.
+  targetOf: (handle) => directoryTarget(handle, webLocks()),
 });
 
 // The one app-level store of the icons being checked, handed down by <GlyphProvider>.
@@ -73,17 +85,23 @@ const items = new ItemStore({
 });
 session.subscribe((state) => { items.followPack(state.status === 'open' ? state.source : null); });
 
+// The one app-level Grades form, handed down by <RankProvider>: the badge in progress survives a trip to
+// another screen and the Export screen offers its files. It holds nothing read from the folder.
+const ranks = new RankFormStore();
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
       <ItemProvider store={items}>
-        <OreProvider store={ores}>
-          <ArmorProvider store={armor}>
-            <SpritesProvider store={sprites}>
-              <App />
-            </SpritesProvider>
-          </ArmorProvider>
-        </OreProvider>
+        <RankProvider store={ranks}>
+          <OreProvider store={ores}>
+            <ArmorProvider store={armor}>
+              <SpritesProvider store={sprites}>
+                <App />
+              </SpritesProvider>
+            </ArmorProvider>
+          </OreProvider>
+        </RankProvider>
       </ItemProvider>
     </GlyphProvider>
   </PackProvider>,

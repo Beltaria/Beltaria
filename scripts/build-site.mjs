@@ -22,12 +22,10 @@ const LEGACY_PAGES = [
   'armor_and_ingot_fusion.html',
   'armor_layer_preview.html',
   'gif_to_spritesheet.html',
-  'glyph-checker.html',
   'item-3d-maker.html',
   'mc_animforge_1_8_9_g_n_rateur_d_animations_pixel_art_minecraft.html',
   'ores-editor.html',
   'pixelpalette_studio.html',
-  'rank-generator.html',
 ];
 
 async function legacyFiles() {

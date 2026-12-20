@@ -19,9 +19,9 @@ export interface Message {
 
 const msg = (kind: Message['kind'], title: string | null, detail: string | null = null, line: number | null = null): Message => ({ kind, title, detail, line });
 
-export const NO_VERDICT = 'Chargez ores.yml pour voir le verdict de BC.';
-export const SYNTAX_TITLE = 'Erreur de syntaxe YAML : YamlConfiguration.loadConfiguration journalise « Cannot load … » et rend une configuration vide. BC démarre alors avec ZÉRO minerai, sans aucune erreur de son côté.';
-export const REFUSED_TITLE = 'Refusé : BC s\'arrête au premier défaut et affiche ce message (au démarrage, précédé de « config.yml invalide, plugin desactive : », et le plugin entier est désactivé ; au rechargement du contenu, rien n\'est remplacé) :';
+export const NO_VERDICT = 'Chargez ores.yml pour voir le verdict de BeltariaContent.';
+export const SYNTAX_TITLE = 'Erreur de syntaxe YAML : YamlConfiguration.loadConfiguration journalise « Cannot load … » et rend une configuration vide. BeltariaContent démarre alors avec ZÉRO minerai, sans aucune erreur de son côté.';
+export const REFUSED_TITLE = 'Refusé : BeltariaContent s\'arrête au premier défaut et affiche ce message (au démarrage, précédé de « config.yml invalide, plugin desactive : », et le plugin entier est désactivé ; au rechargement du contenu, rien n\'est remplacé) :';
 export const PACK_JSON_TITLE = 'pack.json : bloque l\'assemblage du pack ENTIER (sa lecture échoue avant toute entrée).';
 export const PACK_NOTE_TITLE = 'Note du pack :';
 

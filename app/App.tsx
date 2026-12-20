@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChild } from 'preact';
-import { ARMOR_PATH, GLYPHS_PATH, HOME_PATH, ITEMS_PATH, ORES_PATH, SPRITES_PATH, findRoute, type Route } from './routes';
+import { ARMOR_PATH, EXPORT_PATH, GLYPHS_PATH, HOME_PATH, ITEMS_PATH, ORES_PATH, SPRITES_PATH, findRoute, type Route } from './routes';
 import { useHashPath } from './useHashPath';
 import { Shell } from './shell/Shell';
 import { Atelier } from './screens/Atelier';
@@ -11,6 +11,7 @@ import { SpritesScreen } from './screens/sprites/SpritesScreen';
 import { ItemsScreen } from './screens/items/ItemsScreen';
 import { NotFound } from './screens/NotFound';
 import { OresScreen } from './screens/ores/OresScreen';
+import { ExportScreen } from './screens/export/ExportScreen';
 
 const APP_NAME = 'Beltaria Studio';
 
@@ -23,6 +24,7 @@ function screenFor(route: Route): ComponentChild {
   if (route.path === ORES_PATH) return <OresScreen route={route} />;
   if (route.path === ARMOR_PATH) return <ArmorScreen route={route} />;
   if (route.path === SPRITES_PATH) return <SpritesScreen route={route} />;
+  if (route.path === EXPORT_PATH) return <ExportScreen route={route} />;
   return <Placeholder route={route} />;
 }
 

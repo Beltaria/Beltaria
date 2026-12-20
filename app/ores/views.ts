@@ -61,7 +61,7 @@ export function hostViews(text: string | null, sel: string | null, res: Validati
   return { rows, taken };
 }
 
-export const HOSTS_NOTE = 'Mécanique documentée par BC : pierre = dureté 2, pioche, résistance aux explosions de 30 ; bois = dureté 2, hache, brûle — le feu est refusé sur un minerai. La particule de cassage sort de la texture du pack (block/cube_all).';
+export const HOSTS_NOTE = 'Mécanique documentée par BeltariaContent : pierre = dureté 2, pioche, résistance aux explosions de 30 ; bois = dureté 2, hache, brûle — le feu est refusé sur un minerai. La particule de cassage sort de la texture du pack (block/cube_all).';
 
 export interface Line {
   readonly kind: Tone | '';
@@ -78,7 +78,7 @@ export function textureInfo(host: string | null, t: OreTexture | null): Line[] {
   for (const n of textureNotes({ w: t.image.width, h: t.image.height, anim: t.anim, metaError: t.metaError })) {
     if (n.code === 'metaUnreadable') out.push({ kind: 'warn', text: `texture.png.mcmeta illisible (${n.error}) : le client l'ignorerait.` });
     else if (n.code === 'notSquare') out.push({ kind: 'error', text: `texture ${String(n.w)}×${String(n.h)} sans .mcmeta : le client 1.8.9 refuse une texture non carrée qui n'est pas une animation (« broken aspect ratio and not an animation ») et affiche le damier.` });
-    else out.push({ kind: 'warn', text: 'Item du minerai : BC copie texture.png à côté de sa règle CIT, mais pas son .mcmeta. Une texture animée (plus haute que large) y arrive donc sans animation, ce que le client 1.8.9 refuse (« broken aspect ratio ») : item probablement en damier en main et en inventaire. Déduit du code, non vérifié en jeu.' });
+    else out.push({ kind: 'warn', text: 'Item du minerai : BeltariaContent copie texture.png à côté de sa règle CIT, mais pas son .mcmeta. Une texture animée (plus haute que large) y arrive donc sans animation, ce que le client 1.8.9 refuse (« broken aspect ratio ») : item probablement en damier en main et en inventaire. Déduit du code, non vérifié en jeu.' });
   }
   return out;
 }
@@ -108,12 +108,12 @@ export interface WorldGen {
   readonly rulerLabel: string;
 }
 
-export const GEN_INTRO = 'Ce qui se déduit exactement du code de BC, monde par monde. Le nombre de blocs posés ne l\'est pas : il dépend de la roche rencontrée (replace) et de la découpe au bord du tronçon.';
+export const GEN_INTRO = 'Ce qui se déduit exactement du code de BeltariaContent, monde par monde. Le nombre de blocs posés ne l\'est pas : il dépend de la roche rencontrée (replace) et de la découpe au bord du tronçon.';
 export const GEN_LEGEND = 'foncé : centres tirés ; clair : cases qu\'une veine peut atteindre';
 
 /** The "Génération" panel's empty text, or null when the ore has worlds to show. */
 export function generationEmpty(ore: Ore | null, sel: string | null): string | null {
-  if (!ore) return sel ? 'Entrée refusée par BC : rien à générer.' : 'Sélectionnez un minerai accepté.';
+  if (!ore) return sel ? 'Entrée refusée par BeltariaContent : rien à générer.' : 'Sélectionnez un minerai accepté.';
   if (ore.worlds.size === 0) return `${ore.id} n'a aucun monde : il ne pousse nulle part.`;
   return null;
 }

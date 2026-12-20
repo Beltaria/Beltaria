@@ -3,7 +3,7 @@
 //
 // Synchronization story. Everything runs on the one UI thread; the writers of `state` are this class's
 // methods only: the loads (loadFiles, loadPack: picks, drops, the demo, the client font, the opened
-// pack, and the Grades tab's "Envoyer dans l'onglet Icônes", a loadFiles of the badge's pieces with the
+// pack, and the Grades tab's "Envoyer dans l'onglet Icônes", a sendFiles of the badge's pieces with the
 // status label 'Grades'; the tab keeps no copy of them), clear/closePack/followPack (followPack is
 // called by the pack session's subscription in main.tsx, from any screen), and the edits (rename, remove, replace, say). The screens call these, never write.
 // - Newest load wins: every load and clear calls `begin()`, which aborts the running load. An aborted
@@ -14,8 +14,10 @@
 //   read commits on top of that empty base, never on top of the previous pack.
 // - `packRead` tells the truth about the folder read: 'reading' from that step on, 'done' when it
 //   committed, 'failed' when it threw, and 'cancelled' at the very `begin()` that supersedes it (a drop,
-//   a pick, a client font, the demo, a Grades send). A send commits its pieces in one write or not at
-//   all (store.test.ts property: random orders with sends). clear/closePack set it to null. Pack
+//   a pick, a client font, the demo). A Grades send never cancels it: sendFiles waits for the read to
+//   settle, then loads on top of it, unless a newer load, clear or send started meanwhile (then the
+//   send writes nothing). A send commits its pieces in one write or not at all (store.test.ts property:
+//   random orders with sends). clear/closePack set it to null. Pack
 //   icons are on screen only while it is 'done'; closePack removes everything added on top of a pack,
 //   whether its read landed.
 // - Who may start a pack read, and when. A read wipes what was added on top, so it only ever starts on
@@ -104,6 +106,12 @@ export class GlyphStore {
   private readonly listeners = new Set<(state: GlyphState) => void>();
   private current = new AbortController();
   private packSource: PackSource | null = null;
+  /** Bumped by every `begin()`: tells a waiting send whether another load started while it waited. */
+  private generation = 0;
+  /** The running pack read's outcome, while `packRead` is 'reading' (run() never rejects). */
+  private packRun: Promise<LoadOutcome> | null = null;
+  /** Bumped by every send: a send that waited for the pack read only goes on if it is still the newest. */
+  private sendTicket = 0;
 
   constructor(private readonly deps: GlyphStoreDeps) {}
 
@@ -124,6 +132,7 @@ export class GlyphStore {
   private begin(): AbortSignal {
     this.current.abort(new DOMException('A newer load replaced this one', 'AbortError'));
     this.current = new AbortController();
+    this.generation++;
     // The pack read this supersedes will not land: say so now, not when the read reaches its next
     // checkpoint. Every caller writes (and notifies) the state right after, in the same step.
     const read = this.state.packRead;
@@ -179,7 +188,38 @@ export class GlyphStore {
   loadPack(source: PackSource, again = false): Promise<LoadOutcome> {
     if (!again && source === this.packSource) return Promise.resolve('done');
     this.packSource = source;
-    return this.run('Dossier « ' + source.name + ' »', (ctx) => readPack(source, ctx), source.name);
+    const run = this.run('Dossier « ' + source.name + ' »', (ctx) => readPack(source, ctx), source.name);
+    this.packRun = run;
+    return run;
+  }
+
+  /**
+   * Whether the workspace stands on a full read of `source`: this store read that very source and the
+   * read committed ('done'), so the memory file it holds (or its absence) is the folder's. False while
+   * the read runs, after it was cancelled (a drop, a pick), failed or cleared, and for any other source.
+   * Export writes chars.json only when this holds (app/export/files.ts).
+   */
+  readLanded(source: PackSource | null): boolean {
+    return source !== null && source === this.packSource && this.state.packRead?.status === 'done';
+  }
+
+  /**
+   * The Grades tab's "Envoyer dans l'onglet Icônes": the badge's pieces, added like a drop, except that it
+   * never cancels the read of the opened pack. While that read runs, the send waits for it to settle and
+   * then loads on top of it; if any other load, clear or send starts meanwhile (a newer request), the
+   * send ends 'superseded' and writes nothing, as a superseded load would: newest wins, as for loads.
+   * Otherwise it is `loadFiles`. Same thread story as the loads: the checks after the await and the
+   * loadFiles call (whose `begin()` runs before its first await) are not separated by any await.
+   */
+  async sendFiles(files: readonly OfferedFile[], label = 'Grades'): Promise<LoadOutcome> {
+    const ticket = ++this.sendTicket;
+    const read = this.state.packRead?.status === 'reading' ? this.packRun : null;
+    if (read !== null) {
+      const waitedFrom = this.generation;
+      await read;
+      if (this.generation !== waitedFrom || ticket !== this.sendTicket) return 'superseded';
+    }
+    return this.loadFiles(files, 'auto', label);
   }
 
   /**

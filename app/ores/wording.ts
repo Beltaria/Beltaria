@@ -18,7 +18,7 @@ export function statusLine(text: string | null, res: Validation | null): Note {
   if (text === null || !res) return { kind: '', text: NO_FILE_STATUS };
   if (res.status === 'empty') {
     const line = res.syntax?.line;
-    return { kind: 'error', text: `Illisible pour Bukkit (ligne ${line ? String(line) : '?'}) : YamlConfiguration rend un fichier vide, BC démarre sans AUCUN minerai et sans erreur de BC.` };
+    return { kind: 'error', text: `Illisible pour Bukkit (ligne ${line ? String(line) : '?'}) : YamlConfiguration rend un fichier vide, BeltariaContent démarre sans AUCUN minerai et sans erreur de BeltariaContent.` };
   }
   if (res.status === 'error') return { kind: 'error', text: 'Refusé par BeltariaContent : ' + (res.error?.message ?? '') };
   const n = res.ores.length;
@@ -38,7 +38,7 @@ export function loadSummary(files: number, yml: string | null, packJson: string 
   return `${String(files)} fichier(s) lus${yml ? ', ores.yml : ' + yml : ', sans ores.yml'}${packJson ? ', pack.json : ' + packJson : ''} ; ${String(textures)} texture(s) de minerai.`;
 }
 
-export const packJsonInvalid = (path: string, detail: string): string => `${path} : JSON invalide (${detail}) ; BC refuserait tout le pack.`;
+export const packJsonInvalid = (path: string, detail: string): string => `${path} : JSON invalide (${detail}) ; BeltariaContent refuserait tout le pack.`;
 export const entryRefused = (label: string, name: string): string => `${label} : entrée « ${name} » ignorée (nom refusé).`;
 export const textChosen = (name: string): string => `${name} chargé.`;
 
@@ -51,7 +51,7 @@ export const NO_SELECTION = 'aucun minerai sélectionné';
 export const TYPING_SUPERSEDED = 'Saisie non appliquée : le texte a changé pendant la frappe (chargement plus récent). Le texte affiché ailleurs est celui du chargement ; retapez la modification.';
 
 export const oreAdded = (id: string, freeHost: string | null): string =>
-  `Minerai ${id} ajouté en fin de fichier${freeHost ? ` sur l'hôte libre ${freeHost}` : ' : plus aucun hôte libre, BC refusera le doublon'}.`;
+  `Minerai ${id} ajouté en fin de fichier${freeHost ? ` sur l'hôte libre ${freeHost}` : ' : plus aucun hôte libre, BeltariaContent refusera le doublon'}.`;
 export const oreRemoved = (id: string): string => `Minerai ${id} retiré (ses lignes seulement).`;
 export const idTaken = (id: string): string => `« ${id} » existe déjà dans ores.yml.`;
 export const editFailed = (detail: string): string =>

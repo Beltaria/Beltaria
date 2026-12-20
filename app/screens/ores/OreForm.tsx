@@ -49,7 +49,7 @@ export function OreForm() {
     return (
       <div class={styles.form}>
         {head}
-        <p class={styles.note} data-tone="error">L'entrée {sel} n'est pas un bloc « clé: valeur » : BC la refuse. Corrigez-la dans le texte, ou remplacez-la par un bloc minimal.</p>
+        <p class={styles.note} data-tone="error">L'entrée {sel} n'est pas un bloc « clé: valeur » : BeltariaContent la refuse. Corrigez-la dans le texte, ou remplacez-la par un bloc minimal.</p>
         <div class={styles.actions}><button type="button" class={styles.button} onClick={() => { store.replaceMinimal(); }}>Remplacer par un bloc minimal</button></div>
       </div>
     );
@@ -73,7 +73,7 @@ export function OreForm() {
       </div>
       <WorldsGroup raw={raw} inherited={ore ? ore.common : DEFAULTS} mutate={mutate} />
       {err ? (
-        <p class={styles.note} data-tone="error"><b>BC refuse cette entrée : </b>{err.message}</p>
+        <p class={styles.note} data-tone="error"><b>BeltariaContent refuse cette entrée : </b>{err.message}</p>
       ) : ore ? (
         <p class={styles.note} data-tone="ok">{acceptedLine(ore)}</p>
       ) : null}
@@ -195,7 +195,7 @@ function DropGroup({ raw, mutate }: { readonly raw: Raw; readonly mutate: Mutate
             </Field>
           </div>
         ) : on ? (
-          <p class={styles.muted}>drop vaut « {jstr(drop)} » : ce n'est pas un bloc, BC le refuse. Décochez pour le retirer.</p>
+          <p class={styles.muted}>drop vaut « {jstr(drop)} » : ce n'est pas un bloc, BeltariaContent le refuse. Décochez pour le retirer.</p>
         ) : null}
       </div>
     </>
@@ -249,7 +249,7 @@ function WorldsGroup({ raw, inherited, mutate }: { readonly raw: Raw; readonly i
             <p class={styles.hint}>Champ vide = repris du minerai ; un monde sans réglage s'écrit « monde: {'{}'} » (les accolades ne sont pas décoratives).</p>
           </>
         ) : null}
-        {wm === 'raw' ? <p class={styles.muted}>worlds vaut « {jstr(raw.worlds)} » : ni liste ni bloc, BC le refuse.</p> : null}
+        {wm === 'raw' ? <p class={styles.muted}>worlds vaut « {jstr(raw.worlds)} » : ni liste ni bloc, BeltariaContent le refuse.</p> : null}
       </div>
     </>
   );
@@ -294,7 +294,7 @@ function WorldBox({ index, name, value, inherited, onWorlds }: {
           {wf('replace', inherited.replace.join(', '))}
         </div>
       ) : (
-        <p class={styles.muted}>vaut « {jstr(value)} » : pas un bloc, BC le refuse.</p>
+        <p class={styles.muted}>vaut « {jstr(value)} » : pas un bloc, BeltariaContent le refuse.</p>
       )}
     </div>
   );

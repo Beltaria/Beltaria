@@ -58,8 +58,8 @@ test('tools menu: opens, marks the current tool, navigates, closes on Escape', a
   await expect(menu).toBeHidden();
   await expect(toggle).toBeFocused();
   await toggle.click();
-  await menu.locator('a[href="rank-generator.html"]').click();
-  await expect(page).toHaveURL(/rank-generator\.html$/);
+  await menu.locator('a[href="armor_layer_preview.html"]').click();
+  await expect(page).toHaveURL(/armor_layer_preview\.html$/);
 });
 
 test('old AnimForge URL redirects to animforge.html', async ({ page }) => {

@@ -1,7 +1,9 @@
 // Test oracle: the legacy rank generator's script, run as is in Node with a minimal fake DOM and
 // a pixel-exact fake 2D canvas (only the operations the badge drawing uses). The page is read,
 // never modified. Its internals are exposed by appending one assignment to the evaluated copy.
-import page from '../../../rank-generator.html?raw';
+// The page left the site once the Grades tab replaced it; its last version is kept here, frozen, as
+// the reference (never shipped).
+import page from './reference/rank-generator.html?raw';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the oracle is plain JS evaluated at run time
 export type LegacyRank = Record<string, any>;
