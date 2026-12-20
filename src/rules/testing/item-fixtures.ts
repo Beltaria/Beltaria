@@ -1,5 +1,6 @@
-// Synthetic fixtures of the item rule tests: the same inputs as the legacy page's browser tests.
-// Nothing here is taken from a real pack.
+// Synthetic fixtures of the item rule tests and of the Items screen tests. PARITY_CASES and the inputs
+// below come from the public browser tests of the legacy page (tests/item-model.spec.js); nothing here is
+// taken from a real pack.
 
 type V3 = [number, number, number];
 

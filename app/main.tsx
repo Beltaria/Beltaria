@@ -11,6 +11,8 @@ import { PackProvider } from './pack/PackContext';
 import { decodeImage, pauseForPaint } from './glyphs/decode';
 import { GlyphProvider } from './glyphs/GlyphContext';
 import { GlyphStore } from './glyphs/store';
+import { ItemProvider } from './items/ItemContext';
+import { ItemStore } from './items/store';
 import { OreProvider } from './ores/OreContext';
 import { OreStore } from './ores/store';
 import { ArmorProvider } from './armor/ArmorContext';
@@ -60,16 +62,29 @@ const sprites = new SpritesStore({
   random: Math.random,
 });
 
+// The one app-level store of the Items screen, handed down by <ItemProvider>; it follows the pack the same way.
+const items = new ItemStore({
+  decode: async (bytes) => {
+    const r = await decodeImage(bytes);
+    if (!r.image) throw new Error(r.unreadable?.detail ?? 'image illisible');
+    const { width, height, data } = r.image;
+    return { width, height, data: data instanceof Uint8ClampedArray ? data : Uint8ClampedArray.from(data) };
+  },
+});
+session.subscribe((state) => { items.followPack(state.status === 'open' ? state.source : null); });
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
-      <OreProvider store={ores}>
-        <ArmorProvider store={armor}>
-          <SpritesProvider store={sprites}>
-            <App />
-          </SpritesProvider>
-        </ArmorProvider>
-      </OreProvider>
+      <ItemProvider store={items}>
+        <OreProvider store={ores}>
+          <ArmorProvider store={armor}>
+            <SpritesProvider store={sprites}>
+              <App />
+            </SpritesProvider>
+          </ArmorProvider>
+        </OreProvider>
+      </ItemProvider>
     </GlyphProvider>
   </PackProvider>,
   root,

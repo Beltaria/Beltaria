@@ -162,6 +162,10 @@ test.describe('app shell', () => {
         await expect(page.locator('main a[data-legacy]')).toHaveCount(3);
         expect(await page.locator('main a[data-legacy]').evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
           .toEqual(['../animforge.html', '../gif_to_spritesheet.html', '../pixelpalette_studio.html']);
+      } else if (hash === '#/items') {
+        // The screen is built: it links the old page it replaces, and shows no placeholder.
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
+        await expect(page.locator('main a[data-legacy]')).toHaveAttribute('href', '../item-3d-maker.html');
       } else {
         await expect(page.locator('main')).toContainText('pas encore construit');
       }

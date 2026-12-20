@@ -24,6 +24,7 @@ const legacy = (label: string, page: string): LegacyTool => ({ label, href: `../
 
 export const HOME_PATH = '/';
 export const GLYPHS_PATH = '/glyphs';
+export const ITEMS_PATH = '/items';
 export const ORES_PATH = '/ores';
 export const ARMOR_PATH = '/armor';
 export const SPRITES_PATH = '/sprites';
@@ -48,7 +49,7 @@ export const ROUTES: readonly Route[] = [
     ],
   },
   {
-    path: '/items',
+    path: ITEMS_PATH,
     folder: 'items',
     label: 'Items',
     section: 'Contenu',
