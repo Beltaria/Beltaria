@@ -148,6 +148,11 @@ test.describe('app shell', () => {
         await expect(page.locator('main')).toContainText('Cet écran remplace peu à peu l’ancienne page Éditeur de minerais, toujours disponible.');
         await expect(page.locator('main a[data-legacy][href="../ores-editor.html"]')).toHaveText('Éditeur de minerais');
         await expect(page.locator('main')).not.toContainText('pas encore construit');
+      } else if (hash === '#/armor') {
+        // The armour screen is built: its lead and its empty-set summary, never the placeholder.
+        await expect(page.locator('#armor-lead')).toHaveText('Voir les calques portés sur un mannequin et recolorer un set depuis un lingot.');
+        await expect(page.locator('#setSummary')).toHaveText('Importez des couches ou un set.');
+        await expect(page.locator('main')).not.toContainText('pas encore construit');
       } else {
         await expect(page.locator('main')).toContainText('pas encore construit');
       }

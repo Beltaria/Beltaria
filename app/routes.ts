@@ -25,6 +25,7 @@ const legacy = (label: string, page: string): LegacyTool => ({ label, href: `../
 export const HOME_PATH = '/';
 export const GLYPHS_PATH = '/glyphs';
 export const ORES_PATH = '/ores';
+export const ARMOR_PATH = '/armor';
 
 export const ROUTES: readonly Route[] = [
   {
@@ -54,7 +55,7 @@ export const ROUTES: readonly Route[] = [
     legacy: [legacy('Item 3D', 'item-3d-maker.html')],
   },
   {
-    path: '/armor',
+    path: ARMOR_PATH,
     folder: 'armor',
     label: "Sets d'armure",
     section: 'Contenu',

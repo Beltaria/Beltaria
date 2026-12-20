@@ -13,6 +13,9 @@ import { GlyphProvider } from './glyphs/GlyphContext';
 import { GlyphStore } from './glyphs/store';
 import { OreProvider } from './ores/OreContext';
 import { OreStore } from './ores/store';
+import { ArmorProvider } from './armor/ArmorContext';
+import { decodePixels } from './armor/decode';
+import { ArmorStore } from './armor/store';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app root element in index.html');
@@ -37,11 +40,18 @@ session.subscribe((state) => { glyphs.followPack(state.status === 'open' ? state
 const ores = new OreStore({ decode: decodeImage, pause: pauseForPaint });
 session.subscribe((state) => { ores.followPack(state.status === 'open' ? state.source : null); });
 
+// The one app-level store of the armour set and the recolour tool, handed down by <ArmorProvider>.
+const armor = new ArmorStore({ decode: decodePixels });
+// Another folder opened, or the folder closed, from any screen: what came from the previous one goes at once.
+session.subscribe((state) => { armor.followPack(state.status === 'open' ? state.source : null); });
+
 render(
   <PackProvider session={session} actions={actions}>
     <GlyphProvider store={glyphs}>
       <OreProvider store={ores}>
-        <App />
+        <ArmorProvider store={armor}>
+          <App />
+        </ArmorProvider>
       </OreProvider>
     </GlyphProvider>
   </PackProvider>,
