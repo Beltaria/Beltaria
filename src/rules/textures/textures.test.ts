@@ -293,6 +293,18 @@ describe('strip', () => {
     expect(compositeGif([frame({ left: -5, top: 9, patch: px(1) })], 2, 1)[0]?.data.every((b) => b === 0)).toBe(true);
   });
 
+  it('a pixel centre that lands exactly on a source pixel edge takes the lower pixel, as the page canvas did', () => {
+    // 8 -> 5 px: destination x = 2 samples (2.5 * 8) / 5 = 4.0 exactly. The old page's canvas (drawImage,
+    // smoothing off) took source pixel 3 there; Math.floor took 4, so its strips differed from the old page.
+    const src: RgbaImage = { width: 8, height: 4, data: new Uint8ClampedArray(8 * 4 * 4) };
+    for (let i = 0; i < 32; i++) { src.data[i * 4] = i; src.data[i * 4 + 3] = 255; } // opaque, red = source index (y * 8 + x)
+    const dst = blankImage(5, 3);
+    drawScaledNearest(dst, src, 0, 0, 5, 3);
+    // x: 0.8, 2.4, 4.0, 5.6, 7.2 -> 0, 2, 3, 5, 7 ; y: 0.67, 2.0, 3.33 -> 0, 1, 3
+    const sampled = Array.from({ length: 15 }, (_, i) => dst.data[i * 4]);
+    expect(sampled).toEqual([0, 2, 3, 5, 7, 8, 10, 11, 13, 15, 24, 26, 27, 29, 31]);
+  });
+
   it('scaling, strip and stacking', () => {
     const src: RgbaImage = { width: 2, height: 1, data: new Uint8ClampedArray([...px(1), ...px(2)]) };
     const dst = blankImage(4, 2);

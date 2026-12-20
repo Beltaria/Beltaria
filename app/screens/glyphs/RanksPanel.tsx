@@ -3,7 +3,7 @@
 // (same names and pixels as the old page) and the send to the Icônes tab, which goes through the shared
 // glyph store's loadFiles(): the tab keeps no copy of the icons.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { download } from '../../glyphs/download';
+import { download } from '../../shared/download';
 import { useGlyphs } from '../../glyphs/GlyphContext';
 import type { StatusLine } from '../../glyphs/store';
 import { drawGame, drawZoom } from '../../ranks/draw';

@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Assembly } from '../../../src/rules/glyphs/assemble';
 import { exportEntryNames } from '../../../src/rules/glyphs/report';
 import { buildExportZip, EXPORT_FILE_NAME } from '../../glyphs/export';
-import { download } from '../../glyphs/download';
+import { download } from '../../shared/download';
 import { useGlyphs } from '../../glyphs/GlyphContext';
 import type { Workspace } from '../../glyphs/workspace';
 import { charsStateLine, filesLines, reportLines } from '../../glyphs/wording';
